@@ -1,198 +1,213 @@
 <a id="readme-top"></a>
 
-<!-- ESCUDOS DO PROJETO -->
+<!-- PROJECT SHIELDS -->
+<div align="center">
 
 [![Contributors][contributors-shield]][contributors-url]
 [![Forks][forks-shield]][forks-url]
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
-[![MIT License][license-shield]][license-url]
+[![License: MIT][license-shield]][license-url]
 [![LinkedIn][linkedin-shield]][linkedin-url]
 
-<!-- LOGOTIPO DO PROJETO -->
+</div>
+
+<!-- PROJECT HEADER -->
 <br />
 <div align="center">
-  <a href="https://github.com/alissonpef/whisper_transcriber">
-    <img src="assets/icon.png" alt="Logo" width="80" height="80">
-  </a>
+  <h1>Whisper Transcriber</h1>
 
-  <h3 align="center">Transcritor Whisper</h3>
+  <p>
+    <strong>Local Linux desktop voice-to-text popup powered by faster-whisper and llama.cpp for offline transcription and text refinement.</strong>
+  </p>
 
-  <p align="center">
-    Uma ferramenta poderosa e elegante para transcrição de áudio local com refinamento por IA.
-    <br />
-    <a href="https://github.com/alissonpef/whisper_transcriber"><strong>Explore a documentação »</strong></a>
-    <br />
-    <br />
-    <a href="https://github.com/alissonpef/whisper_transcriber/issues">Reportar Bug</a>
+  <p>
+    <a href="#about-the-project">About</a>
     &middot;
-    <a href="https://github.com/alissonpef/whisper_transcriber/issues">Solicitar Recurso</a>
+    <a href="#built-with">Tech Stack</a>
+    &middot;
+    <a href="#getting-started">Getting Started</a>
+    &middot;
+    <a href="#usage">Usage</a>
+    &middot;
+    <a href="#project-structure">Project Structure</a>
   </p>
 </div>
 
-<!-- ÍNDICE -->
+<!-- TABLE OF CONTENTS -->
 <details>
-  <summary>Índice</summary>
+  <summary><strong>Table of Contents</strong></summary>
   <ol>
     <li>
-      <a href="#sobre-o-projeto">Sobre O Projeto</a>
+      <a href="#about-the-project">About The Project</a>
       <ul>
-        <li><a href="#construído-com">Construído Com</a></li>
+        <li><a href="#built-with">Built With</a></li>
       </ul>
     </li>
     <li>
-      <a href="#começando">Começando</a>
+      <a href="#getting-started">Getting Started</a>
       <ul>
-        <li><a href="#pré-requisitos">Pré-requisitos</a></li>
-        <li><a href="#instalação">Instalação</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#environment-variables">Environment Variables</a></li>
       </ul>
     </li>
-    <li><a href="#uso">Uso</a></li>
-    <li><a href="#contribuindo">Contribuindo</a></li>
-    <li><a href="#licença">Licença</a></li>
-    <li><a href="#contato">Contato</a></li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#project-structure">Project Structure</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
   </ol>
 </details>
 
-<!-- SOBRE O PROJETO -->
+---
 
-## Sobre O Projeto
+## About The Project
 
-[![Captura de Tela do Produto][product-screenshot]](https://github.com/alissonpef/whisper_transcriber)
+Whisper Transcriber captures microphone audio via `sounddevice`, transcribes speech locally using `faster-whisper`, and optionally refines the output using a quantized local GGUF model (`Qwen/Qwen2.5-1.5B-Instruct-GGUF`) via `llama-cpp-python` to remove filler words and fix punctuation.
 
-O **Transcritor Whisper** é uma aplicação desktop desenvolvida para transformar sua voz em texto de forma instantânea e privada. Utilizando modelos de última geração rodando localmente, ele garante que seus dados nunca saiam da sua máquina.
+A background hotkey daemon (`src/hotkey_daemon.py`) listens for a global shortcut and toggles a lightweight Tkinter/system-tray popup window via `SIGUSR1` signals, copying the final text to the system clipboard with `pyperclip`.
 
-### Principais Características:
-* **Privacidade Total:** Processamento 100% local (Whisper + LLM Local).
-* **Refinamento por IA:** Botão "Reescrever" que utiliza um modelo Qwen local para limpar gaguejos, vícios de linguagem e melhorar a coesão do texto.
-* **Agilidade:** Atalho global (`Ctrl+Shift+Espaço`) para iniciar/parar gravações de qualquer lugar do sistema.
-* **Interface Moderna:** Design escuro e minimalista com animações fluidas e visualização de ondas sonoras em tempo real.
-* **Resiliência:** Suporte a aceleração por hardware (CUDA) com fallback automático para CPU.
+![Whisper Transcriber Popup](assets/image.png)
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+### Built With
 
-### Construído Com
+- [![Python][python-shield]][python-url]
+- [![faster-whisper][whisper-shield]][whisper-url]
+- [![llama.cpp][llamacpp-shield]][llamacpp-url]
+- [![Ruff][ruff-shield]][ruff-url]
 
-Esta seção lista as tecnologias principais e bibliotecas utilizadas neste projeto:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-* [![Python][Python-shield]][Python-url]
-* [![Tkinter][Tkinter-shield]][Tkinter-url]
-* [![Faster-Whisper][Whisper-shield]][Whisper-url]
-* [![Llama-cpp-python][Llama-shield]][Llama-url]
-* [![Sounddevice][Sounddevice-shield]][Sounddevice-url]
-* [![NumPy][NumPy-shield]][NumPy-url]
+---
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+## Getting Started
 
-<!-- COMEÇANDO -->
+### Prerequisites
 
-## Começando
+- Linux desktop (X11 or Wayland)
+- Python 3.10+ and `uv`
+- PortAudio (`libportaudio2`) and Tkinter (`python3-tk`)
+- Optional: CUDA toolkit for GPU-accelerated inference
 
-Siga os passos abaixo para configurar e executar o Transcritor Whisper localmente.
+### Installation
 
-### Pré-requisitos
+```bash
+git clone https://github.com/alissonpef/whisper_transcriber.git
+cd whisper_transcriber
 
-O projeto foi desenvolvido para ambientes Linux (especialmente distribuições baseadas em Debian/Ubuntu). Certifique-se de possuir instalado:
+# Copy environment template
+cp .env.example .env
 
-* **Python 3.10** ou superior
-* **uv** (gerenciador de pacotes rápido para Python)
-* **FFmpeg** (utilizado para decodificação de áudio)
-* **PortAudio** (necessário para a biblioteca Sounddevice interagir com o microfone)
-
-Para instalar os pacotes do sistema no Debian/Ubuntu:
-```sh
-sudo apt update
-sudo apt install ffmpeg portaudio19-dev python3-tk
+# Install dependencies
+uv sync --all-extras --dev
 ```
 
-E para instalar o `uv`:
-```sh
-curl -LsSf https://astral.sh/uv/install.sh | sh
+### Environment Variables
+
+| Variable | Description | Required |
+| :--- | :--- | :--- |
+| `WHISPER_DEVICE` | Inference device (`cuda` or `cpu`) | No |
+| `WHISPER_MODEL` | Whisper model size (`tiny`, `base`, `small`, `medium`, `large-v3`) | No |
+| `WHISPER_COMPUTE_TYPE` | Quantization precision (`float16`, `int8`, `float32`) | No |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Usage
+
+```bash
+# Launch the popup directly
+uv run python -m src
+
+# Or run the global hotkey daemon
+uv run python -m src.hotkey_daemon
+
+# Lint and format check
+uv run ruff check .
+uv run ruff format . --check
 ```
 
-### Instalação
+Helper shell scripts are also provided in `scripts/` (`install.sh`, `run_daemon.sh`, `run_popup.sh`, `autostart.sh`, `send_signal.sh`, and `uninstall.sh`).
 
-1. Clone o repositório:
-   ```sh
-   git clone https://github.com/alissonpef/whisper_transcriber.git
-   cd whisper_transcriber
-   ```
-2. Sincronize e crie o ambiente virtual com as dependências usando `uv`:
-   ```sh
-   uv sync
-   ```
-3. (Opcional) Execute o script de instalação para configurar o daemon e o atalho de inicialização automática:
-   ```sh
-   ./scripts/install.sh
-   ```
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+---
 
-<!-- EXEMPLOS DE USO -->
+## Project Structure
 
-## Uso
+```text
+├── assets/                 # Application icon and UI screenshot
+├── scripts/                # Linux install, daemon, popup, and autostart shell scripts
+├── src/
+│   ├── ui/                 # Tkinter popup window, behaviors, components, theme, and tray
+│   ├── utils/              # Clipboard and PID lockfile helpers
+│   ├── __main__.py         # Popup entrypoint
+│   ├── audio_agent.py      # Microphone recording via sounddevice
+│   ├── config.py           # Environment, paths, and hotkey configuration
+│   ├── hotkey_daemon.py    # Global hotkey listener and SIGUSR1 dispatcher
+│   ├── llm_agent.py        # Local GGUF text refinement via llama-cpp-python
+│   ├── logger.py           # Logging configuration
+│   ├── transcriber_popup.py# Application controller coordinating audio, Whisper, and LLM
+│   └── transcription_agent.py # faster-whisper inference wrapper
+├── .env.example            # Environment variables template
+├── LICENSE                 # MIT License
+├── pyproject.toml          # Dependencies and Ruff configuration
+└── README.md               # Project documentation
+```
 
-1. **Executando a interface gráfica (Popup):**
-   ```sh
-   uv run python -m src.transcriber_popup
-   ```
-2. **Executando o daemon de atalho global (Hotkey Daemon):**
-   ```sh
-   uv run python -m src.hotkey_daemon
-   ```
-3. **Gravação:** Pressione o atalho global `Ctrl+Shift+Espaço` para exibir a popup e começar a gravar.
-4. **Transcrição:** A transcrição aparecerá em tempo real no visor de texto da popup.
-5. **Reescrita com IA:** Clique em **✨ Reescrever** para acionar o modelo de linguagem local Qwen 1.5B (via Llama-cpp) e purificar sua transcrição bruta.
-6. **Copiar:** Pressione o botão **📋 Copiar** ou o atalho `Ctrl+Shift+C` para enviar a versão refinada diretamente para a área de transferência.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+---
 
-<!-- CONTRIBUINDO -->
+## Contributing
 
-## Contribuindo
+Contributions are welcome. Follow the workflow below:
 
-As contribuições são o que tornam a comunidade open source um lugar tão incrível para aprender, inspirar e criar. Qualquer contribuição que você fizer será **muito apreciada**.
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/your-feature`)
+3. Run tests and linter checks to ensure everything passes
+4. Commit your changes (`git commit -m 'feat: add xyz support'`)
+5. Push to the branch (`git push origin feature/your-feature`)
+6. Open a **Pull Request**
 
-Se você tiver alguma sugestão que tornaria isso melhor, por favor faça o fork do repositório e crie um pull request. Você também pode simplesmente abrir uma issue com a tag "enhancement".
-Não se esqueça de dar uma estrela ao projeto! Obrigado novamente!
-
-1. Faça o Fork do Projeto
-2. Crie a sua Branch de Funcionalidade (`git checkout -b feature/FuncionalidadeIncrivel`)
-3. Commit suas Mudanças (`git commit -m 'Adicione alguma FuncionalidadeIncrivel'`)
-4. Faça o Push para a Branch (`git push origin feature/FuncionalidadeIncrivel`)
-5. Abra um Pull Request
-
-### Principais contribuidores:
+### Contributors
 
 <a href="https://github.com/alissonpef/whisper_transcriber/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=alissonpef/whisper_transcriber" alt="imagem contrib.rocks" />
+  <img src="https://contrib.rocks/image?repo=alissonpef/whisper_transcriber" alt="Project Contributors" />
 </a>
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<!-- LICENÇA -->
+---
 
-## Licença
+## License
 
-Distribuído sob a Licença MIT. Veja `LICENSE` para mais informações.
+Distributed under the **MIT** License. See [`LICENSE`](LICENSE) for more information.
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<!-- CONTATO -->
+---
 
-## Contato
+## Contact
 
-Alisson Pereira Ferreira - alissonpef@gmail.com - [LinkedIn](https://www.linkedin.com/in/alisson-pereira-ferreira/)
+**Álisson Pereira Ferreira**
 
-Link do Projeto: [https://github.com/alissonpef/whisper_transcriber](https://github.com/alissonpef/whisper_transcriber)
+- Email: [alissonpef@gmail.com](mailto:alissonpef@gmail.com)
+- LinkedIn: [linkedin.com/in/alisson-pereira-ferreira](https://www.linkedin.com/in/alisson-pereira-ferreira/)
+- GitHub: [@alissonpef](https://github.com/alissonpef)
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+Repository: [https://github.com/alissonpef/whisper_transcriber](https://github.com/alissonpef/whisper_transcriber)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
 Made with ❤️ by **Alisson Pereira**.
 
-<!-- MARKDOWN LINKS & IMAGES -->
+<!-- MARKDOWN SHIELDS & URL REFERENCES -->
+
 [contributors-shield]: https://img.shields.io/github/contributors/alissonpef/whisper_transcriber.svg?style=for-the-badge
 [contributors-url]: https://github.com/alissonpef/whisper_transcriber/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/alissonpef/whisper_transcriber.svg?style=for-the-badge
@@ -201,21 +216,15 @@ Made with ❤️ by **Alisson Pereira**.
 [stars-url]: https://github.com/alissonpef/whisper_transcriber/stargazers
 [issues-shield]: https://img.shields.io/github/issues/alissonpef/whisper_transcriber.svg?style=for-the-badge
 [issues-url]: https://github.com/alissonpef/whisper_transcriber/issues
-[license-shield]: https://img.shields.io/github/license/alissonpef/whisper_transcriber.svg?style=for-the-badge
-[license-url]: https://github.com/alissonpef/whisper_transcriber/blob/main/LICENSE
+[license-shield]: https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge
+[license-url]: LICENSE
 [linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
 [linkedin-url]: https://www.linkedin.com/in/alisson-pereira-ferreira/
-[product-screenshot]: assets/image.png
-
-[Python-shield]: https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white
-[Python-url]: https://www.python.org/
-[Tkinter-shield]: https://img.shields.io/badge/Tkinter-GUI-orange?style=for-the-badge
-[Tkinter-url]: https://docs.python.org/3/library/tkinter.html
-[Whisper-shield]: https://img.shields.io/badge/Faster--Whisper-OpenAI-blue?style=for-the-badge
-[Whisper-url]: https://github.com/SYSTRAN/faster-whisper
-[Llama-shield]: https://img.shields.io/badge/Llama--CPP-AI-green?style=for-the-badge
-[Llama-url]: https://github.com/abetlen/llama-cpp-python
-[Sounddevice-shield]: https://img.shields.io/badge/Sounddevice-Audio-red?style=for-the-badge
-[Sounddevice-url]: https://python-sounddevice.readthedocs.io/
-[NumPy-shield]: https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white
-[NumPy-url]: https://numpy.org/
+[python-shield]: https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white
+[python-url]: https://www.python.org/
+[whisper-shield]: https://img.shields.io/badge/faster--whisper-1.0+-412991?style=for-the-badge
+[whisper-url]: https://github.com/SYSTRAN/faster-whisper
+[llamacpp-shield]: https://img.shields.io/badge/llama.cpp-Python-FF6F00?style=for-the-badge
+[llamacpp-url]: https://github.com/abetlen/llama-cpp-python
+[ruff-shield]: https://img.shields.io/badge/Linter-Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black
+[ruff-url]: https://docs.astral.sh/ruff/
