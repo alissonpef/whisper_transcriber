@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
+# Obsoleto (mantido por 1 versão): o listener de atalhos agora roda dentro de `wt run`.
+# Equivale a `wt run --tray`.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-
-if [[ -f "/.flatpak-info" || -n "${FLATPAK_ID:-}" ]]; then
-  exec flatpak-spawn --host bash -lc "cd '${PROJECT_DIR}' && exec '${PROJECT_DIR}/.venv/bin/python' -m src.hotkey_daemon"
-fi
-
-exec "${PROJECT_DIR}/.venv/bin/python" -m src.hotkey_daemon
+echo "run_daemon.sh is deprecated; use 'wt run --tray'." >&2
+exec "${SCRIPT_DIR}/run_popup.sh" --tray "$@"

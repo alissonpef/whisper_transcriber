@@ -4,12 +4,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 VENV_DIR="${PROJECT_DIR}/.venv"
-VENV_PY="${VENV_DIR}/bin/python"
+WT="${VENV_DIR}/bin/wt"
 AUTOSTART_DIR="${HOME}/.config/autostart"
-DESKTOP_FILE="${AUTOSTART_DIR}/whisper-daemon.desktop"
-ICON_PATH="${PROJECT_DIR}/assets/icon.png"
+DESKTOP_FILE="${AUTOSTART_DIR}/whisper-transcriber.desktop"
+LEGACY_DESKTOP_FILE="${AUTOSTART_DIR}/whisper-daemon.desktop"
+ICON_PATH="${PROJECT_DIR}/src/whisper_transcriber/_data/icon.png"
 SEND_SIGNAL_SCRIPT="${SCRIPT_DIR}/send_signal.sh"
 AUTOSTART_SCRIPT="${SCRIPT_DIR}/autostart.sh"
+BIN_DIR="${HOME}/.local/bin"
+# ações com atalho no GNOME; cada uma vira ~/.local/bin/wt-<ação> → send_signal.sh <ação>
+SHORTCUT_ACTIONS=(dictate ask ask-clipboard)
 
 is_flatpak_sandbox() {
   [[ -f "/.flatpak-info" || -n "${FLATPAK_ID:-}" ]]
@@ -83,17 +87,12 @@ run_as_root() {
   return 1
 }
 
-require_python() {
-  if ! command -v python3 >/dev/null 2>&1; then
-    echo "Python 3 is required but was not found."
+require_uv() {
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "uv is required and was not found."
+    echo "Install with:  curl -LsSf https://astral.sh/uv/install.sh | sh   (then open a new terminal)"
     exit 1
   fi
-
-  python3 - <<'PY'
-import sys
-if sys.version_info < (3, 10):
-    raise SystemExit("Python 3.10+ is required")
-PY
 }
 
 check_gpu() {
@@ -118,68 +117,68 @@ install_system_packages() {
   fi
 
   if ! run_as_root env DEBIAN_FRONTEND=noninteractive "${package_manager}" install -y \
-    python3-pip \
-    python3-venv \
-    python3-tk \
-    portaudio19-dev \
-    ffmpeg \
-    xclip \
-    xsel \
-    wmctrl \
-    xdotool \
     libportaudio2 \
-    libportaudiocpp0 \
-    build-essential \
-    python3-dev \
+    xdotool \
+    xclip \
+    wl-clipboard \
+    libnotify-bin \
     libayatana-appindicator3-1 \
+    build-essential \
     fonts-inter; then
     echo "System package installation failed. Continuing with existing host dependencies."
   fi
 }
 
 setup_venv_and_deps() {
-  local recreate_venv=0
-
-  if [[ ! -d "${VENV_DIR}" || ! -x "${VENV_PY}" ]]; then
-    recreate_venv=1
-  elif ! "${VENV_PY}" -m pip --version >/dev/null 2>&1; then
-    recreate_venv=1
-  fi
-
-  if [[ "${recreate_venv}" -eq 1 ]]; then
-    rm -rf "${VENV_DIR}"
-    python3 -m venv "${VENV_DIR}"
-  fi
-
-  "${VENV_PY}" -m pip install --upgrade pip
-  "${VENV_PY}" -m pip install -r "${PROJECT_DIR}/requirements.txt"
+  # G9: dependências vêm do pyproject.toml + uv.lock.
+  # --inexact: não remove extras já instalados (ex.: wheel CUDA do llama-cpp-python).
+  (cd "${PROJECT_DIR}" && uv sync --locked --inexact)
 }
 
 download_model() {
   if [[ "${WHISPER_SKIP_MODEL_DOWNLOAD:-0}" == "1" ]]; then
-    echo "Skipping model pre-download (WHISPER_SKIP_MODEL_DOWNLOAD=1)."
+    echo "Skipping model download (WHISPER_SKIP_MODEL_DOWNLOAD=1)."
     return 0
   fi
 
-  "${VENV_PY}" - <<'PY'
-from faster_whisper import WhisperModel
-WhisperModel("small", device="cpu", compute_type="int8")
-print("Whisper model 'small' ready")
+  (cd "${PROJECT_DIR}" && uv run python - <<'PY'
+from faster_whisper.utils import download_model
+from whisper_transcriber.config import load_config
+
+model = load_config().stt.model
+download_model(model)
+print(f"Modelo Whisper '{model}' pronto")
 PY
+  )
 }
 
 ensure_executable_scripts() {
   chmod +x "${SCRIPT_DIR}"/*.sh
 }
 
+shortcut_command() {
+  echo "${BIN_DIR}/wt-$1"
+}
+
+create_shortcut_commands() {
+  mkdir -p "${BIN_DIR}"
+  local action command
+  for action in "${SHORTCUT_ACTIONS[@]}"; do
+    command="$(shortcut_command "${action}")"
+    printf '#!/usr/bin/env bash\nexec "%s" %s\n' "${SEND_SIGNAL_SCRIPT}" "${action}" >"${command}"
+    chmod +x "${command}"
+  done
+}
+
 create_autostart_entry() {
   mkdir -p "${AUTOSTART_DIR}"
+  rm -f "${LEGACY_DESKTOP_FILE}"
   cat >"${DESKTOP_FILE}" <<EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Whisper Transcriber Daemon
-Comment=Daemon de hotkey para transcricao por voz
+Name=Whisper Transcriber
+Comment=Ditado por voz local (wt run --tray)
 Exec=${AUTOSTART_SCRIPT}
 Path=${PROJECT_DIR}
 Icon=${ICON_PATH}
@@ -197,46 +196,71 @@ configure_gnome_shortcut() {
 
   local schema="org.gnome.settings-daemon.plugins.media-keys"
   local custom_schema="${schema}.custom-keybinding"
-  local custom_path="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/whisper-transcriber/"
+  local base="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings"
 
   if ! gsettings list-schemas 2>/dev/null | grep -q "${schema}"; then
     return 0
   fi
 
-  local current
-  current="$(gsettings get "${schema}" custom-keybindings 2>/dev/null || echo "@as []")"
+  # Combos da config, um por linha na ordem de SHORTCUT_ACTIONS ("" = sem atalho).
+  local combos
+  combos="$(cd "${PROJECT_DIR}" && uv run python -c '
+from whisper_transcriber.config import load_config
+from whisper_transcriber.desktop.hotkey_spec import parse_hotkey, to_gsettings
+keys = load_config().hotkeys
+for combo in (keys.dictate, keys.ask, keys.ask_clipboard):
+    print(to_gsettings(parse_hotkey(combo)) if combo.strip() else "")
+' 2>/dev/null)" || combos="$(printf '%s\n' "<Control><Shift>space" "<Control><Shift><Alt>space" "<Control><Shift><Alt>c")"
+  local -a bindings
+  mapfile -t bindings <<<"${combos}"
 
-  if [[ "${current}" != *"whisper-transcriber"* ]]; then
-    if [[ "${current}" == "@as []" || "${current}" == "[]" ]]; then
-      gsettings set "${schema}" custom-keybindings "['${custom_path}']"
+  local -A names=([dictate]="ditar" [ask]="perguntar" [ask-clipboard]="perguntar com o clipboard")
+  local i action path binding current updated
+  for i in "${!SHORTCUT_ACTIONS[@]}"; do
+    action="${SHORTCUT_ACTIONS[$i]}"
+    binding="${bindings[$i]:-}"
+    [[ -n "${binding}" ]] || continue
+    if [[ "${action}" == "dictate" ]]; then
+      path="${base}/whisper-transcriber/"
     else
-      local updated
-      updated="$(echo "${current}" | sed "s|]$|, '${custom_path}']|")"
-      gsettings set "${schema}" custom-keybindings "${updated}"
+      path="${base}/whisper-transcriber-${action}/"
     fi
-  fi
 
-  gsettings set "${custom_schema}:${custom_path}" name "Whisper Transcriber"
-  gsettings set "${custom_schema}:${custom_path}" command "${SEND_SIGNAL_SCRIPT}"
-  gsettings set "${custom_schema}:${custom_path}" binding "<Control><Shift>space"
+    current="$(gsettings get "${schema}" custom-keybindings 2>/dev/null || echo "@as []")"
+    if [[ "${current}" != *"'${path}'"* ]]; then
+      if [[ "${current}" == "@as []" || "${current}" == "[]" ]]; then
+        gsettings set "${schema}" custom-keybindings "['${path}']"
+      else
+        updated="$(echo "${current}" | sed "s|]$|, '${path}']|")"
+        gsettings set "${schema}" custom-keybindings "${updated}"
+      fi
+    fi
+    gsettings set "${custom_schema}:${path}" name "Whisper Transcriber: ${names[${action}]}"
+    gsettings set "${custom_schema}:${path}" command "$(shortcut_command "${action}")"
+    gsettings set "${custom_schema}:${path}" binding "${binding}"
+  done
 }
 
-start_daemon_now() {
-  nohup "${VENV_PY}" -m src.hotkey_daemon >/tmp/whisper-transcriber.log 2>&1 &
+start_app_now() {
+  # Os logs vão para o user_log_dir (`wt logs --path`); a 2ª instância só repassa `show`.
+  nohup "${WT}" run --tray >/dev/null 2>&1 &
 }
 
 main() {
   delegate_to_host_if_needed "$@"
-  require_python
+  require_uv
   check_gpu
   install_system_packages
   setup_venv_and_deps
-  download_model || echo "Model pre-download failed. The app can still download/load on first run."
+  download_model || echo "Failed to download model now; the app will download it on first use."
   ensure_executable_scripts
+  create_shortcut_commands
   create_autostart_entry
   configure_gnome_shortcut
-  start_daemon_now
-  echo "Whisper Transcriber instalado. Use Ctrl+Shift+Espaço para transcrever."
+  start_app_now
+  "${WT}" doctor || true
+  echo "Whisper Transcriber installed. Dictate: Ctrl+Shift+Space; ask: Ctrl+Shift+Alt+Space."
+  echo "Voice answers: ${WT} tts download (Piper voice pt_BR-faber-medium, ~63 MB; tts extra)."
 }
 
 main "$@"

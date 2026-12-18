@@ -1,0 +1,451 @@
+[
+  [
+    "tt001",
+    "Faz o merge da branch e roda o pytest.",
+    [
+      "merge",
+      "branch",
+      "pytest"
+    ],
+    true
+  ],
+  [
+    "tt002",
+    "O pod do Kubernetes reiniciou sem memória.",
+    [
+      "pod",
+      "Kubernetes"
+    ],
+    false
+  ],
+  [
+    "tt003",
+    "Abre um pull request com o hotfix.",
+    [
+      "pull request",
+      "hotfix"
+    ],
+    true
+  ],
+  [
+    "tt004",
+    "O deploy em staging falhou de novo.",
+    [
+      "deploy",
+      "staging"
+    ],
+    false
+  ],
+  [
+    "tt005",
+    "Faz o rollback e confere o log.",
+    [
+      "rollback",
+      "log"
+    ],
+    true
+  ],
+  [
+    "tt006",
+    "Sobe o container Docker com o Redis.",
+    [
+      "container",
+      "Docker",
+      "Redis"
+    ],
+    true
+  ],
+  [
+    "tt007",
+    "A GPU ficou sem VRAM no treino.",
+    [
+      "GPU",
+      "VRAM"
+    ],
+    false
+  ],
+  [
+    "tt008",
+    "Atualiza o CUDA e o cuDNN.",
+    [
+      "CUDA",
+      "cuDNN"
+    ],
+    true
+  ],
+  [
+    "tt009",
+    "O endpoint devolve um payload em JSON.",
+    [
+      "endpoint",
+      "payload",
+      "JSON"
+    ],
+    true
+  ],
+  [
+    "tt010",
+    "Converte o YAML para TOML.",
+    [
+      "YAML",
+      "TOML"
+    ],
+    true
+  ],
+  [
+    "tt011",
+    "Migra o banco de SQLite para PostgreSQL.",
+    [
+      "SQLite",
+      "PostgreSQL"
+    ],
+    true
+  ],
+  [
+    "tt012",
+    "A API em FastAPI substitui o Django.",
+    [
+      "FastAPI",
+      "Django"
+    ],
+    true
+  ],
+  [
+    "tt013",
+    "O frontend usa React com TypeScript.",
+    [
+      "frontend",
+      "React",
+      "TypeScript"
+    ],
+    true
+  ],
+  [
+    "tt014",
+    "Instala as dependências com npm no Node.",
+    [
+      "npm",
+      "Node"
+    ],
+    true
+  ],
+  [
+    "tt015",
+    "Cria o venv e instala com pip.",
+    [
+      "venv",
+      "pip"
+    ],
+    true
+  ],
+  [
+    "tt016",
+    "Agora a gente usa o uv no lugar do pip.",
+    [
+      "uv",
+      "pip"
+    ],
+    true
+  ],
+  [
+    "tt017",
+    "O LLM ignora metade do prompt.",
+    [
+      "LLM",
+      "prompt"
+    ],
+    true
+  ],
+  [
+    "tt018",
+    "Gera o embedding de cada token.",
+    [
+      "embedding",
+      "token"
+    ],
+    true
+  ],
+  [
+    "tt019",
+    "O fine-tuning gera um arquivo GGUF.",
+    [
+      "fine-tuning",
+      "GGUF"
+    ],
+    true
+  ],
+  [
+    "tt020",
+    "Compila o llama.cpp com suporte a CUDA.",
+    [
+      "llama.cpp",
+      "CUDA"
+    ],
+    true
+  ],
+  [
+    "tt021",
+    "O faster-whisper roda o Whisper mais rápido.",
+    [
+      "faster-whisper",
+      "Whisper"
+    ],
+    false
+  ],
+  [
+    "tt022",
+    "No Wayland o atalho é diferente do X11.",
+    [
+      "Wayland",
+      "X11"
+    ],
+    true
+  ],
+  [
+    "tt023",
+    "O PipeWire reiniciou pelo systemd.",
+    [
+      "PipeWire",
+      "systemd"
+    ],
+    true
+  ],
+  [
+    "tt024",
+    "O GitHub Actions rodou o CI.",
+    [
+      "GitHub Actions",
+      "CI"
+    ],
+    true
+  ],
+  [
+    "tt025",
+    "O lint do Ruff quebrou o build.",
+    [
+      "lint",
+      "Ruff"
+    ],
+    false
+  ],
+  [
+    "tt026",
+    "Faz um refactor no backend.",
+    [
+      "refactor",
+      "backend"
+    ],
+    true
+  ],
+  [
+    "tt027",
+    "Limpa o cache depois do timeout.",
+    [
+      "cache",
+      "timeout"
+    ],
+    true
+  ],
+  [
+    "tt028",
+    "Cada thread processa uma queue.",
+    [
+      "thread",
+      "queue"
+    ],
+    true
+  ],
+  [
+    "tt029",
+    "Troca o callback por uma função async.",
+    [
+      "callback",
+      "async"
+    ],
+    true
+  ],
+  [
+    "tt030",
+    "Faz o rebase antes do commit.",
+    [
+      "rebase",
+      "commit"
+    ],
+    true
+  ],
+  [
+    "tt031",
+    "O commit quebrou o pytest no CI.",
+    [
+      "commit",
+      "pytest",
+      "CI"
+    ],
+    true
+  ],
+  [
+    "tt032",
+    "O Redis virou cache do backend.",
+    [
+      "Redis",
+      "cache",
+      "backend"
+    ],
+    true
+  ],
+  [
+    "tt033",
+    "O token expirou e o endpoint deu timeout.",
+    [
+      "token",
+      "endpoint",
+      "timeout"
+    ],
+    true
+  ],
+  [
+    "tt034",
+    "Reinicia o pod e confere o log.",
+    [
+      "pod",
+      "log"
+    ],
+    true
+  ],
+  [
+    "tt035",
+    "O Docker não enxerga a GPU.",
+    [
+      "Docker",
+      "GPU"
+    ],
+    true
+  ],
+  [
+    "tt036",
+    "O hotfix já está em staging.",
+    [
+      "hotfix",
+      "staging"
+    ],
+    true
+  ],
+  [
+    "tt037",
+    "Escreve o payload em YAML.",
+    [
+      "payload",
+      "YAML"
+    ],
+    true
+  ],
+  [
+    "tt038",
+    "O frontend chama o backend via JSON.",
+    [
+      "frontend",
+      "backend",
+      "JSON"
+    ],
+    true
+  ],
+  [
+    "tt039",
+    "Roda o Ruff antes do merge.",
+    [
+      "Ruff",
+      "merge"
+    ],
+    true
+  ],
+  [
+    "tt040",
+    "O systemd sobe o container no deploy.",
+    [
+      "systemd",
+      "container",
+      "deploy"
+    ],
+    true
+  ],
+  [
+    "ov041",
+    "Antes de subir a versão, roda o pytest",
+    [
+      "pytest"
+    ],
+    true
+  ],
+  [
+    "ov042",
+    "O problema todo estava no Kubernetes",
+    [
+      "Kubernetes"
+    ],
+    true
+  ],
+  [
+    "ov043",
+    "Depois de revisar, faz o merge",
+    [
+      "merge"
+    ],
+    true
+  ],
+  [
+    "ov044",
+    "A gente precisa trocar para PostgreSQL",
+    [
+      "PostgreSQL"
+    ],
+    true
+  ],
+  [
+    "ov045",
+    "O erro aparece só no Wayland",
+    [
+      "Wayland"
+    ],
+    true
+  ],
+  [
+    "ov046",
+    "Essa configuração fica no TOML",
+    [
+      "TOML"
+    ],
+    true
+  ],
+  [
+    "ov047",
+    "O modelo novo saiu em GGUF",
+    [
+      "GGUF"
+    ],
+    true
+  ],
+  [
+    "ov048",
+    "Quem cuida disso é o systemd",
+    [
+      "systemd"
+    ],
+    true
+  ],
+  [
+    "ov049",
+    "Coloca esse serviço dentro do Docker",
+    [
+      "Docker"
+    ],
+    true
+  ],
+  [
+    "ov050",
+    "Tudo isso roda no GitHub Actions",
+    [
+      "GitHub Actions"
+    ],
+    true
+  ]
+]
