@@ -1,4 +1,31 @@
+# Python and uv
 __pycache__/
-.env
+*.py[cod]
 .venv/
+*.egg-info/
+build/
+dist/
+
+# Tool caches and coverage
 .ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local settings
+.env
+.env.*
+!.env.example
+.claude/skills
+
+# Runtime data and benchmark output
+data/
+models/
+artifacts/
+runs/
+mlruns/
+logs/

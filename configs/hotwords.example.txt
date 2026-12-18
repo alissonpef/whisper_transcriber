@@ -1,0 +1,69 @@
+# hotwords.txt — UTF-8, um termo por linha. Ordem = prioridade (topo entra primeiro no orçamento de tokens).
+# Sintaxe:  Termo canônico [=> variante1 | variante2 | ...]
+# - "Termo canônico" vai para o parâmetro `hotwords` do faster-whisper (dica ao decoder).
+# - Variantes (opcionais) são substituídas pelo termo canônico APÓS o STT
+#   (case-insensitive, fronteira de palavra, acento-insensível).
+# - Linhas vazias e iniciadas com # são ignoradas. Máximo 300 linhas.
+# Copie para <config_dir>/hotwords.txt (veja `wt config path`) e edite à vontade.
+pytest => pai teste | pai test | pytaste | paitest
+Kubernetes => cubernetes | kubernets | cuber netes | kubernete
+PostgreSQL => postgres q l | póstgres | postgre sql
+FastAPI => fast api | fest api
+llama.cpp => lhama cpp | llama cpp | lama cpp
+GitHub Actions => github action | git hub actions | github actions
+uv
+Ruff
+commit => comite | comíti
+merge
+rebase => rebeise | ribeise
+branch => brench | branche
+pull request => pull requeste | pul request
+deploy => deplói | diplói
+rollback => rolbeque | rol back
+hotfix => hot fix | rótifix
+staging => esteiging
+pod
+Docker => doker | dóquer
+container
+CUDA => cuda
+cuDNN => cu dnn | cudnn
+GPU
+VRAM => v ram | vê ram
+endpoint => end point
+payload => pei load | pay load
+JSON => jason | djeisom
+YAML => iamel | yaml
+TOML => tomel
+SQLite => sql lite | sequel lite
+Redis => rédis
+Django => jango | djangou
+React => riéct | riact
+TypeScript => type script | taipe script
+Node => noude
+npm => n p m
+pip
+venv => v env | vê env
+LLM => l l m
+prompt
+embedding => embeding | embéding
+token
+fine-tuning => fine tuning | faine tuning
+GGUF => g g u f
+Whisper => uísper
+faster-whisper => faster whisper
+Wayland => uêiland | way land
+X11 => x 11 | x onze
+PipeWire => pipe wire | paipe uaier
+systemd => system d | sistem d
+CI
+lint
+refactor => refactór | ri factor
+backend => back end | béque end
+frontend => front end | front-end
+cache
+timeout => time out | taime aute
+thread => tred | thréd
+async => assinc | a sync
+callback => call back | cól back
+queue => quiu | kiu
+log

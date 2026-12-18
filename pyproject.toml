@@ -1,32 +1,174 @@
 [project]
-name = "whisper_transcriber"
-version = "0.1.0"
-description = "Add your description here"
+name = "whisper-transcriber"
+version = "2.0.0"
+description = "Local-first voice dictation and assistant (PT-BR + technical terms) for Linux, Windows, and macOS"
 readme = "README.md"
-requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Alisson Pereira Ferreira" }]
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "faster-whisper>=1.0.0",
-    "llama-cpp-python>=0.3.21",
-    "numpy>=1.24.0",
-    "pillow>=10.0.0",
-    "pynput>=1.7.6",
-    "pyperclip>=1.8.2",
-    "pystray>=0.19.5",
-    "sounddevice>=0.4.6",
+  "faster-whisper>=1.2.1,<2",
+  "ctranslate2>=4.6.3,<5",
+  "numpy>=1.24",
+  "sounddevice>=0.5",
+  "platformdirs>=4.3",
+  "pillow>=13.0.0",
+  "huggingface-hub",
+  "tokenizers",
+  "pystray>=0.19.5; sys_platform != 'darwin'",
+  "pynput>=1.8",
+  "pyperclip>=1.9",
+  "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",   # CGEvent
+  "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",    # NSPasteboard/AppKit
+  "defusedxml>=0.7.1,<1",
 ]
+
+[project.urls]
+Repository = "https://github.com/alissonpef/whisper_transcriber"
+Issues = "https://github.com/alissonpef/whisper_transcriber/issues"
+
+[project.optional-dependencies]
+llm   = ["llama-cpp-python>=0.3.34,<0.4"]
+tts   = ["piper-tts>=1.9.1,<2"]  # GPL-3.0-or-later
+cloud = ["google-genai>=3.9,<4"]
+
+[project.scripts]
+wt = "whisper_transcriber.cli:main"
+
+[project.gui-scripts]
+wtw = "whisper_transcriber.cli:main"  # Windowless Windows autostart launcher.
 
 [dependency-groups]
 dev = [
-    "ruff>=0.15.21",
+  "deptry>=0.25.1",
+  "mypy>=2.5.0",
+  "pip-audit>=2.10.1",
+  "poethepoet>=0.49.0",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.17.7",
+  "types-defusedxml>=0.7.0.20260504",
+  "vulture>=2.16",
 ]
+bench = ["jiwer>=4.0,<5", "psutil", "pyarrow", "soundfile"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/whisper_transcriber"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"configs/config.example.toml" = "whisper_transcriber/_data/config.example.toml"
+"configs/hotwords.example.txt" = "whisper_transcriber/_data/hotwords.example.txt"
+
+[tool.uv]
+constraint-dependencies = [
+  "certifi>=2026.11.20",
+  "diskcache>=5.6.4",
+  "filelock>=4.6.1",
+  "setuptools>=84.2.1",
+]
+environments = [
+  "sys_platform == 'linux'",
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "slow: uses small real models or datasets",
+  "integration: exercises multiple components together",
+  "needs_network: may download models or data",
+  "gpu: requires CUDA (or Metal for LLM on macOS); excluded from CI",
+  "desktop: requires graphical session, window focus, or real tools; excluded from CI",
+  "legacy: characterization tests for v1-legacy code; excluded from CI",
+  "linux: runs only on sys.platform == 'linux' (auto-skipped in conftest)",
+  "windows: runs only on sys.platform == 'win32' (auto-skipped in conftest)",
+  "macos: runs only on sys.platform == 'darwin' (auto-skipped in conftest)",
+]
+addopts = "-ra --strict-markers --strict-config"
+faulthandler_timeout = 120
+
+[tool.coverage.run]
+source = ["src/whisper_transcriber"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+src = ["src", "tests"]
+# The v1 snapshot is an immutable fixture used by the legacy characterization suite.
+extend-exclude = ["tests/legacy/_snapshot", "artifacts", "data", "models"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C90", "PL", "ARG", "PTH", "S", "T20", "ERA", "BLE", "TRY"]
+ignore = ["TRY003"]
 
-[tool.ruff.format]
-quote-style = "double"
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
+[tool.ruff.lint.pylint]
+max-args = 5
+max-statements = 30
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "PLR0913", "PLR0915", "PLR2004", "ARG"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["whisper_transcriber", "tests"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src"]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 80
+
+[tool.deptry]
+known_first_party = ["whisper_transcriber", "tests"]
+non_dev_dependency_groups = ["bench"]
+extend_exclude = ["tests/legacy/_snapshot"]
+
+[tool.deptry.package_module_name_map]
+google-genai = ["google"]
+pillow = ["PIL"]
+llama-cpp-python = ["llama_cpp"]
+piper-tts = ["piper_tts", "piper"]
+pyobjc-framework-Cocoa = ["AppKit"]
+pyobjc-framework-Quartz = ["Quartz"]
+
+[tool.poe.tasks]
+format.sequence = [
+  { cmd = "ruff format ." },
+  { cmd = "ruff check --fix ." },
+]
+lint.sequence = [
+  { cmd = "ruff check ." },
+  { cmd = "ruff format --check ." },
+]
+typecheck = "mypy"
+test.cmd = "pytest --cov -m 'not slow and not gpu and not desktop and not legacy and not needs_network'"
+audit.sequence = [
+  { cmd = "vulture" },
+  { cmd = "deptry ." },
+  { cmd = "pip-audit" },
+]
+check.sequence = [
+  { ref = "lint" },
+  { ref = "typecheck" },
+  { ref = "test" },
+  { ref = "audit" },
+]
+bench = "python -m whisper_transcriber.bench"

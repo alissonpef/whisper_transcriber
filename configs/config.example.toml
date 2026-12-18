@@ -1,0 +1,131 @@
+# Example configuration for Whisper Transcriber.
+
+# Find the effective config directory with wt config path and create config.toml with wt config init.
+# Legacy WHISPER_* environment overrides take precedence over TOML and application defaults.
+# Paths may expand ~ and {config_dir}, {data_dir}, or {log_dir}.
+# The app applies only the desktop settings for the current OS.
+
+[app]
+preload = true  # Load speech and enabled question models at startup.
+start_in_tray = true
+language = "pt"
+
+[audio]
+input_device = ""  # Empty selects the system default; partial names and device indices also work.
+host_api = "auto"  # Choose auto or a host API provided by PortAudio for the current OS.
+sample_rate = 16000  # Whisper and Silero expect 16 kHz.
+block_size = 512  # 32 ms at 16 kHz.
+tail_grace_ms = 250  # Keep reading briefly after Stop to capture final words.
+endpoint_silence_ms = 700  # Silence needed to close a speech segment.
+max_segment_s = 25.0  # Cut long continuous speech at this limit.
+min_speech_ms = 250  # Ignore shorter speech events.
+vad_threshold = 0.5  # Silero confidence threshold.
+energy_gate_dbfs = -50.0  # Skip Silero when the signal stays below the energy gate.
+
+[stt]
+model = "small"                # tiny|base|small|medium|large-v3|large-v3-turbo|turbo|distil-large-v3
+revision = ""                  # Empty selects the pinned revision of the chosen model.
+device = "auto"  # auto uses CUDA when present, CPU otherwise; MPS is experimental.
+compute_type = "auto"          # auto|float16|int8_float16|int8|float32 (auto: cuda->float16, cpu->int8)
+cpu_fallback = true
+cuda_dll_dirs = []  # Windows cuBLAS DLL directories. Empty uses system discovery.
+beam_size = 5
+style_prompt = "Transcrição em português do Brasil, com pontuação correta e termos técnicos em inglês."
+context_tail_words = 30
+glossary_path = ""             # "" = {config_dir}/hotwords.txt
+glossary_token_budget = 120  # Reserve some of Whisper's prompt budget for prior context.
+hallucination_blocklist = [
+  "Legendas pela comunidade Amara.org",
+  "Obrigado por assistir",
+  "Inscreva-se no canal",
+]
+
+[output]
+mode = "paste"                 # paste|clipboard|none
+paste_combo = "auto"           # auto (= ctrl+v [L/W], cmd+v [M]) | ctrl+v | ctrl+shift+v | shift+insert | cmd+v
+terminal_paste_combo = "ctrl+shift+v"  # Used for matching X11 terminal windows.
+terminal_classes = ["gnome-terminal", "kitty", "alacritty", "konsole", "wezterm", "xterm", "tilix"]
+restore_clipboard = true
+restore_delay_ms = 400
+focus_settle_ms = 120  # Let focus return to the target before sending paste.
+private_clipboard = true  # Request OS-specific clipboard privacy flags.
+
+[desktop.linux]
+injector = "auto"              # auto|xdotool|wtype|ydotool|clipboard
+clipboard = "auto"             # auto|wl-clipboard|xclip|pyperclip
+hotkeys = "auto"  # X11 uses pynput; Wayland normally uses external bindings.
+notifier = "notify-send"
+
+[desktop.windows]
+injector = "auto"              # auto|sendinput|pynput|clipboard
+clipboard = "auto"             # auto (= win32 ctypes) | pyperclip
+hotkeys = "auto"               # auto (= registerhotkey) | pynput | external
+skip_paste_when_elevated_target = true   # RF-36
+
+[desktop.macos]
+injector = "auto"              # auto (= cgevent) | osascript | clipboard
+clipboard = "auto"             # auto (= nspasteboard) | pbcopy
+hotkeys = "auto"               # auto (= pynput) | external
+tray = false  # Tk and the macOS tray compete for the main thread.
+
+[llm.local]
+enabled = true
+repo_id = "unsloth/Qwen3.5-2B-GGUF"
+filename = "Qwen3.5-2B-Q4_K_M.gguf"
+revision = ""                  # Set a commit ID for a custom Hugging Face repository.
+model_path = ""  # An explicit GGUF file takes precedence over repository downloads.
+n_gpu_layers = -1  # -1 offloads all layers; 0 uses the CPU.
+n_ctx = 4096
+temperature = 0.3
+unload_after_s = 600  # Release model memory after idle time. 0 keeps it loaded.
+
+[llm.gemini]
+enabled = true
+model = "gemini-3.5-flash-lite"
+fallback_model = "gemini-3.1-flash-lite"
+api_key_env = "GEMINI_API_KEY"  # Export the named variable; store no API key in TOML.
+timeout_s = 20
+cooldown_after_429_s = 60
+
+[rewrite]
+backend = "local"  # Gemini sends the rewrite text to the provider.
+
+[ask]
+enabled = true
+backend = "auto"               # local|gemini|auto
+use_clipboard = "hotkey"       # never|always|hotkey
+clipboard_max_chars = 6000
+max_tokens = 300
+speak = true
+
+[tts]
+engine = "piper"
+voice = "pt_BR-faber-medium"
+voices_dir = ""                # "" = {data_dir}/voices
+length_scale = 1.0  # Values greater than 1 slow speech down.
+use_cuda = false
+output_device = ""
+download_timeout_s = 300
+
+[history]
+enabled = true
+path = ""                      # "" = {data_dir}/history.sqlite3
+retention_days = 0  # 0 disables automatic deletion.
+store_raw_text = true
+store_context_excerpt = true  # Keep up to 500 characters of clipboard context in history.
+
+[privacy]
+offline = false  # Use cached models and disable Gemini.
+cloud_clipboard = "never"      # never|confirm|always
+block_secrets = true
+
+[hotkeys]
+dictate = "ctrl+alt+space"
+ask = "ctrl+alt+p"  # Alt maps to Option on macOS.
+ask_clipboard = "ctrl+alt+c"
+cancel = ""  # An empty shortcut leaves Escape and the CLI cancel action available.
+
+[logging]
+level = "INFO"
+dir = ""  # An empty path selects the platform log directory.
+log_text = false  # Enable only for local debugging with non-sensitive input.
