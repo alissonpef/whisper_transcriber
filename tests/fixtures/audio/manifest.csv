@@ -1,0 +1,8 @@
+id;path;text;terms;ends_with_term;split
+ci001;ci_tiny/ci001.wav;Before release, run the test suite inside the container.;test suite|container;1;ci_tiny
+ci002;ci_tiny/ci002.wav;Commit the fix and push it to the release branch.;commit|branch;1;ci_tiny
+ci003;ci_tiny/ci003.wav;The production deployment runs entirely on Kubernetes.;deployment|Kubernetes;1;ci_tiny
+ci004;ci_tiny/ci004.wav;If the service fails again, check the Docker log.;Docker|log;1;ci_tiny
+ci005;ci_tiny/ci005.wav;After the review, merge the change and clear the cache.;merge|cache;1;ci_tiny
+silence_quiet;ci_tiny/silence_quiet.wav;;;0;ci_tiny
+silence_noise;ci_tiny/silence_noise.wav;;;0;ci_tiny
