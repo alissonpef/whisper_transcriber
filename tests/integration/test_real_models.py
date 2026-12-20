@@ -138,7 +138,9 @@ def test_piper_faber_synthesizes_ptbr() -> None:
     voice = "pt_BR-faber-medium"
     if not voice_installed(REAL_VOICES_DIR, voice):  # 1ª execução: baixa a voz (CC0, ~63 MB)
         REAL_VOICES_DIR.mkdir(parents=True, exist_ok=True)
-        subprocess.run(download_command(voice, REAL_VOICES_DIR), check=True, timeout=600)
+        subprocess.run(  # noqa: S603 (fixed piper-tts download command, no shell)
+            download_command(voice, REAL_VOICES_DIR), check=True, timeout=600
+        )
 
     tts = PiperTTS(TtsSection(voice=voice), REAL_VOICES_DIR)
     started = time.perf_counter()

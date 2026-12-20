@@ -147,7 +147,7 @@ def test_no_foreign_imports() -> None:
         print(json.dumps({"os": info.os, "modules": sorted(sys.modules)}))
         """
     )
-    out = subprocess.run(
+    out = subprocess.run(  # noqa: S603 (fixed sys.executable probe, no shell)
         [sys.executable, "-c", script], capture_output=True, text=True, check=True, timeout=60
     )
     data = json.loads(out.stdout.strip().splitlines()[-1])

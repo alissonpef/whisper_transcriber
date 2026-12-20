@@ -105,7 +105,7 @@ print(json.dumps({"light": light, "llm_installed": report["llm"]["installed"],
 
 
 def test_cli_imports_without_extras() -> None:
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S603 (fixed sys.executable probe, no shell)
         [sys.executable, "-c", _BLOCK_EXTRAS],
         capture_output=True,
         text=True,

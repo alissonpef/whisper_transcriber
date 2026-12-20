@@ -279,9 +279,7 @@ def test_prepare_cloud_and_wire_view(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert view.statuses[-1] == ("Nothing to rewrite right now", "info")
 
 
-def test_start_hotkeys_and_tray_and_run_view(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _make_runtime_session(tmp_path: Path) -> tuple[Any, _FakeView, _FakeController, _FakeBackends]:
     cfg = _make_cfg(tmp_path)
     view = _FakeView()
     ctrl = _FakeController()
@@ -293,14 +291,29 @@ def test_start_hotkeys_and_tray_and_run_view(
         runtime=SimpleNamespace(model="small", device="cpu", compute_type="int8"),
     )
     session = runtime._Session(cfg, view, backends, history, ctrl, stt, lambda: None)
+    return session, view, ctrl, backends
 
+
+def test_start_hotkeys_and_run_view(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    session, view, ctrl, backends = _make_runtime_session(tmp_path)
     pids: list[AppPaths] = []
     monkeypatch.setattr(runtime, "install_signal_handlers", lambda _cb: ["SIGUSR1"])
     monkeypatch.setattr(runtime, "write_pid_file", pids.append)
     runtime._start_hotkeys(session)
     assert backends.notifications == [("Hotkey unavailable", "grab failed")]
-    assert pids == [cfg.paths]
+    assert pids == [session.cfg.paths]
 
+    session.cfg.app.preload = True
+    runtime._run_view(session, SimpleNamespace(os="linux", session="x11"), tray=True, record=False)
+    assert ctrl.loaded and view.ran and len(view.root.after_calls) == 1
+    ctrl.subscribers[0](None, SimpleNamespace(value="IDLE"))
+    assert view.metas == ["model: small · PT-BR · CPU (int8)"]
+
+
+def test_start_tray_callbacks_and_fallbacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, view, ctrl, backends = _make_runtime_session(tmp_path)
     started_icons: list[Any] = []
 
     class FakeTray:
@@ -328,18 +341,13 @@ def test_start_hotkeys_and_tray_and_run_view(
     assert view.toggled and view.history_shown and ctrl.incognito == [True]
 
     # When history is None, open_history notifies error; unsupported tray returns None.
-    session_no_hist = runtime._Session(cfg, view, backends, None, ctrl, stt, lambda: None)
+    session_no_hist = runtime._Session(
+        session.cfg, view, backends, None, ctrl, session.stt, lambda: None
+    )
     fake_tray_mod.tray_supported = lambda _os: False
     assert runtime._start_tray(session_no_hist) is None
     view.on_history()
     assert "History unavailable" in view.statuses[-1][0]
-
-    # _run_view subscribes to machine, sets pending_record, withdraws on tray, loads and runs.
-    cfg.app.preload = True
-    runtime._run_view(session, SimpleNamespace(os="linux", session="x11"), tray=True, record=False)
-    assert ctrl.loaded and view.ran and len(view.root.after_calls) == 1
-    ctrl.subscribers[0](None, SimpleNamespace(value="IDLE"))
-    assert view.metas == ["model: small · PT-BR · CPU (int8)"]
 
 
 def test_tk_sequence_formats_modifiers() -> None:

@@ -37,15 +37,15 @@ def make_ask(
     cloud: FakeLLM | None = None,
     tts: FakeTTS | None = None,
     sd: FakeSoundDevice | None = None,
-    use_clipboard: str = "hotkey",
-    speak: bool = True,
-    **router_kw: Any,
+    **options: Any,
 ) -> AskPipeline:
+    use_clipboard = str(options.pop("use_clipboard", "hotkey"))
+    speak = bool(options.pop("speak", True))
     router = LLMRouter(
         mode="auto",
         local=llm if llm is not None else FakeLLM(ANSWER),
         cloud=cloud,
-        policy=RouterPolicy(**router_kw),
+        policy=RouterPolicy(**options),
     )
     return AskPipeline(
         router=router,

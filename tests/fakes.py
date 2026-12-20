@@ -347,17 +347,18 @@ class FakeLLM:
         name: str = "local",
         is_cloud: bool = False,
         available: bool = True,
-        delay_s: float = 0.0,
-        error: Exception | None = None,
-        error_after: int = 0,
+        **options: Any,
     ) -> None:
+        unknown = set(options) - {"delay_s", "error", "error_after"}
+        if unknown:
+            raise TypeError(f"Unexpected FakeLLM options: {', '.join(sorted(unknown))}")
         self.tokens = list(tokens)
         self.name = name
         self.is_cloud = is_cloud
         self._available = available
-        self.delay_s = delay_s
-        self.error = error
-        self.error_after = error_after
+        self.delay_s = float(options.get("delay_s", 0.0))
+        self.error: Exception | None = options.get("error")
+        self.error_after = int(options.get("error_after", 0))
         self.calls: list[list[ChatMessage]] = []
         self.kwargs: list[dict[str, Any]] = []
         self.finished = threading.Event()
@@ -575,26 +576,26 @@ class FakeWhisperModel:
         device: str = "auto",
         compute_type: str = "default",
         local_files_only: bool = False,
-        download_root: str | None = None,
-        revision: str | None = None,
-        texts: Sequence[str] = ("text",),
-        fail_on: Mapping[str, str] | None = None,
-        fail_at: str = "init",
-        cached: bool = True,
+        **options: Any,
     ) -> None:
+        allowed = {"download_root", "revision", "texts", "fail_on", "fail_at", "cached"}
+        unknown = set(options) - allowed
+        if unknown:
+            raise TypeError(f"Unexpected FakeWhisperModel options: {', '.join(sorted(unknown))}")
         self.model = model
         self.device = device
         self.compute_type = compute_type
         self.local_files_only = local_files_only
-        self.revision = revision
-        self.texts = list(texts)
-        self.fail_on = dict(fail_on or {})
-        self.fail_at = fail_at
+        self.revision: str | None = options.get("revision")
+        self.texts = list(options.get("texts", ("text",)))
+        self.fail_on = dict(options.get("fail_on") or {})
+        self.fail_at = str(options.get("fail_at", "init"))
+        cached = bool(options.get("cached", True))
         self.calls: list[dict[str, Any]] = []
         self.hf_tokenizer = FakeHfTokenizer()
         if local_files_only and not cached:
             raise FileNotFoundError("Cannot find an appropriate cached snapshot folder")
-        if device in self.fail_on and fail_at == "init":
+        if device in self.fail_on and self.fail_at == "init":
             raise RuntimeError(self.fail_on[device])
         FakeWhisperModel.instances.append(self)
 

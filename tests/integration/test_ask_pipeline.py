@@ -91,7 +91,18 @@ def _assert_speech_and_history(
     assert (entry.stt_model, entry.device) == ("small", "cuda")
 
 
-def test_question_wav_to_spoken_answer_with_fakes(tmp_path: Path) -> None:
+def _build_ask_harness(
+    tmp_path: Path,
+) -> tuple[
+    AppController,
+    FakeView,
+    UiLoop,
+    SQLiteHistoryStore,
+    FakeSoundDevice,
+    FakeSoundDevice,
+    FakeLLM,
+    FakeTTS,
+]:
     question_audio = np.concatenate(
         [
             np.zeros(SR // 4, np.float32),
@@ -107,8 +118,7 @@ def test_question_wav_to_spoken_answer_with_fakes(tmp_path: Path) -> None:
         delay_s=0.05,
     )
     tts = FakeTTS()
-    cfg = Config()
-    pipeline = DictationPipeline(cfg, stt=stt, capture=SoundDeviceCapture(sd_module=mic))
+    pipeline = DictationPipeline(Config(), stt=stt, capture=SoundDeviceCapture(sd_module=mic))
     ask = AskPipeline(
         router=LLMRouter(mode="auto", local=llm, cloud=None),
         tts=tts,
@@ -126,6 +136,11 @@ def test_question_wav_to_spoken_answer_with_fakes(tmp_path: Path) -> None:
             ask=ask, history=history, clipboard=FakeClipboard("KeyError: 'token'")
         ),
     )
+    return ctl, view, ui, history, mic, speaker_out, llm, tts
+
+
+def test_question_wav_to_spoken_answer_with_fakes(tmp_path: Path) -> None:
+    ctl, view, ui, history, mic, speaker_out, llm, tts = _build_ask_harness(tmp_path)
     try:
         ctl.load()
         wait_until(lambda: ctl.state is S.IDLE)
