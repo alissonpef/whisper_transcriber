@@ -50,7 +50,7 @@ def restore_signals() -> Iterator[None]:
 
 def test_stale_socket_recovered(paths: AppPaths) -> None:
     addr = ipc_address(paths)
-    # socket órfão: o arquivo existe, mas ninguém escuta (app morreu sem limpar)
+    # Orphan socket: the file exists, but nothing is listening (app exited without cleanup).
     orphan = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     orphan.bind(addr.address)
     orphan.close()
@@ -70,7 +70,7 @@ def test_sigusr1_maps_to_dictate(restore_signals: None) -> None:
     received: list[str] = []
     done = threading.Event()
 
-    def trigger(action: str) -> None:  # o handler real só enfileira no controller
+    def trigger(action: str) -> None:  # Real handler only enqueues on the controller.
         received.append(action)
         done.set()
 

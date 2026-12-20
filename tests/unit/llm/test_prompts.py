@@ -17,7 +17,7 @@ def test_ask_prompt_contract() -> None:
     assert [m.role for m in messages] == ["system", "user"]
     assert messages[0].content == ASK_PROMPT
     assert messages[1].content == "what is a pod?"
-    assert "<clipboard>" not in messages[1].content  # sem clipboard, sem delimitador
+    assert "<clipboard>" not in messages[1].content  # No clipboard, no delimiter.
 
     with_ctx = ask_messages("what does this error mean?", "Traceback: KeyError 'x'")[1].content
     assert with_ctx.startswith("<clipboard>\nTraceback: KeyError 'x'\n</clipboard>")

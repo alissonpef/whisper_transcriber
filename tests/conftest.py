@@ -25,8 +25,8 @@ from whisper_transcriber.paths import resolve_paths
 
 _OS_MARKERS = {"linux": "linux", "windows": "win32", "macos": "darwin"}
 
-# Cache real de modelos do Hugging Face, resolvido antes de qualquer teste mudar o HOME: os
-# testes isolam config/dados do app, mas não devem baixar modelos de novo a cada execução
+# Real Hugging Face model cache, resolved before any test overrides HOME: tests
+# isolate app config/data, but must not re-download models on every run.
 # (e o huggingface_hub congela o caminho do cache no 1º import).
 _DEFAULT_HF_HOME = Path.home() / ".cache" / "huggingface"
 _REAL_HF_HOME = Path(os.environ["HF_HOME"]) if "HF_HOME" in os.environ else _DEFAULT_HF_HOME
@@ -38,14 +38,14 @@ def _real_voices_dir() -> Path:
     return resolve_paths().voices_dir
 
 
-# Vozes do Piper do usuário, resolvidas antes do isolamento (só os testes @slow usam).
+# User Piper voices directory, resolved before isolation (used only by @slow tests).
 REAL_VOICES_DIR = _real_voices_dir()
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     for item in items:
         for marker, platform in _OS_MARKERS.items():
-            # get_closest_marker (e não item.keywords, que inclui ids de parametrização).
+            # Use get_closest_marker (not item.keywords, which includes parametrization IDs).
             if item.get_closest_marker(marker) is not None and sys.platform != platform:
                 item.add_marker(pytest.mark.skip(reason=f"runs only on {marker}"))
 
@@ -73,8 +73,8 @@ def isolated_app_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("HF_HUB_CACHE", REAL_HF_HUB_CACHE)
-    # [W] o named pipe é por usuário e global: um nome único por teste evita colidir com um
-    # app real aberto (ou com outro teste).
+    # [W] Named pipes are global per user: a unique name per test avoids colliding
+    # with a running app (or another test).
     pipe_user = f"test-{uuid.uuid4().hex[:12]}"
     monkeypatch.setattr("whisper_transcriber.ipc._pipe_user", lambda: pipe_user)
     runtime: Path | None = None

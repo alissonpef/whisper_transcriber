@@ -96,7 +96,7 @@ def test_fts_search_ignores_accents(store: SQLiteHistoryStore) -> None:
 def test_search_sanitizes_fts_syntax(store: SQLiteHistoryStore) -> None:
     hit = store.add(dictation('error "fatal": git-lfs NOT found -v (AND) col:umn'))
     for query in ('"fatal"', "git-lfs", "col:umn", "NOT", "-v", "(AND)", 'a"b', "*", "NEAR("):
-        store.search(query)  # nenhuma query levanta erro de sintaxe do MATCH
+        store.search(query)  # No query raises a MATCH syntax error.
     assert [e.id for e in store.search("git-lfs")] == [hit]
     assert [e.id for e in store.search('"fatal":')] == [hit]
     assert fts_query('a"b c') == '"a""b"* "c"*'
@@ -131,10 +131,10 @@ def test_reopen_without_fts_then_with_fts_reindexes(tmp_path: Path) -> None:
     path = tmp_path / "h.sqlite3"
     with SQLiteHistoryStore(path) as s:
         s.add(dictation("first record"))
-    with SQLiteHistoryStore(path, use_fts=False) as s:  # SQLite sem FTS5 abre o mesmo banco
+    with SQLiteHistoryStore(path, use_fts=False) as s:  # SQLite without FTS5 opens same DB.
         s.add(dictation("saved without fts"))
         assert len(s.search("saved")) == 1
-    with SQLiteHistoryStore(path) as s:  # FTS5 de volta: reconstrói o índice
+    with SQLiteHistoryStore(path) as s:  # FTS5 back online: rebuilds the index.
         assert [e.text for e in s.search("saved")] == ["saved without fts"]
         assert [e.text for e in s.search("first")] == ["first record"]
 
@@ -174,7 +174,7 @@ def test_purge_older_than(store: SQLiteHistoryStore) -> None:
     keep = store.add(dictation("new", created_at=recent))
     assert store.purge(30) == 1
     assert {e.id for e in store.recent()} == {pinned, keep}
-    assert store.search("old") and store.search("old")[0].id == pinned  # índice coerente
+    assert store.search("old") and store.search("old")[0].id == pinned  # Index stays consistent.
 
 
 def test_retention_days_purges_on_open(tmp_path: Path) -> None:
@@ -232,9 +232,9 @@ def test_thread_safe_writes(store: SQLiteHistoryStore) -> None:
 
 
 def test_corrupted_db_raises_history_error(tmp_path: Path) -> None:
-    # regressão: arquivo que não é SQLite vazava sqlite3.DatabaseError e derrubava o app
+    # Regression: non-SQLite file leaked sqlite3.DatabaseError and crashed the app.
     path = tmp_path / "history.sqlite3"
     path.write_bytes(b"this is not a sqlite db" * 100)
     with pytest.raises(HistoryError, match="unreadable"):
         SQLiteHistoryStore(path)
-    path.unlink()  # a conexão foi fechada: no Windows o arquivo não fica preso
+    path.unlink()  # Connection was closed: on Windows the file is not locked.

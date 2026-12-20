@@ -31,7 +31,7 @@ class Recorder(dict[str, Any]):
 
 class FakeModels:
     def __init__(self, script: dict[str, list[Any]]) -> None:
-        self.script = script  # modelo -> chunks (str) ou exceção no meio
+        self.script = script  # model -> chunks (str) or mid-stream exception.
         self.calls: list[dict[str, Any]] = []
         self.closed = 0
 
@@ -104,7 +104,7 @@ def test_stream_maps_chunks_to_text() -> None:
         "max_output_tokens": 300,
         "temperature": 0.3,
     }
-    # timeout em ms e nenhuma repetição automática no SDK (regra 5: o router decide)
+    # Timeout in ms and no automatic SDK retries (rule 5: the router decides).
     options = fake.clients[0]["http_options"]
     assert options["timeout"] == 20_000 and options["retry_options"] == {"attempts": 1}
     assert fake.clients[0]["api_key"] == "fake-key"
@@ -116,7 +116,7 @@ def test_resource_exhausted_raises_rate_limited() -> None:
         client, fake = make_client({"gemini-3.5-flash-lite": [exc]})
         with pytest.raises(RateLimited):
             collect(client)
-        assert len(fake.models.calls) == 1  # sem tentar o fallback_model na mesma cota
+        assert len(fake.models.calls) == 1  # Does not try fallback_model on the same quota.
 
 
 def test_missing_model_uses_fallback_once() -> None:

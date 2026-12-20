@@ -16,12 +16,12 @@ from whisper_transcriber.ui.settings_window import MIC_DEFAULT, SettingsWindow
 pytestmark = pytest.mark.desktop
 
 
-@pytest.fixture(scope="module")  # vários tk.Tk() no mesmo processo quebram o Tcl
+@pytest.fixture(scope="module")  # Multiple tk.Tk() instances in one process break Tcl.
 def root() -> Iterator[tk.Tk]:
     try:
         tk_root = tk.Tk()
     except tk.TclError as exc:
-        pytest.skip(f"no display: {exc}")  # ambiente, não critério de aceite
+        pytest.skip(f"no display: {exc}")  # Environment issue, not a test failure.
     tk_root.withdraw()
     yield tk_root
     tk_root.destroy()

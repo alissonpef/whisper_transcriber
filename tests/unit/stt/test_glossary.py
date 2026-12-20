@@ -20,7 +20,7 @@ from whisper_transcriber.stt.glossary import (
 )
 
 SAMPLE = """\
-# hotwords.txt — comentário
+# hotwords.txt — comment
 pytest => pai teste | pai test | pytaste
 Kubernetes => cubernetes | kubernets | cuber netes
 
@@ -78,18 +78,18 @@ def test_alias_replacement_word_boundary() -> None:
     assert glossary.apply_aliases("roda o pai teste no cubernetes") == (
         "roda o pytest no Kubernetes"
     )
-    # case- e acento-insensível; espaços múltiplos entre as palavras do alias
+    # Case- and accent-insensitive; multiple spaces between alias words.
     assert glossary.apply_aliases("Pai  Teste e POSTGRES Q L") == "pytest e PostgreSQL"
-    # acento-insensível: "póstgres" também casa com "postgres"
+    # Accent-insensitive: "póstgres" also matches "postgres".
     assert glossary.apply_aliases("migra para o Postgres, ok") == "migra para o PostgreSQL, ok"
     assert glossary.apply_aliases("migra para o postgresql") == "migra para o postgresql"
     assert glossary.apply_aliases("sobe o póstgres.") == "sobe o PostgreSQL."
-    # fronteira de palavra: não troca dentro de outra palavra
+    # Word boundary: does not replace inside another word.
     assert glossary.apply_aliases("pai testemunha") == "pai testemunha"
     assert glossary.apply_aliases("kubernetsx") == "kubernetsx"
-    # o alias mais longo vence ("lama cpp" não deixa "cpp" solto)
+    # Longest alias wins ("lama cpp" does not leave "cpp" behind).
     assert glossary.apply_aliases("compila o lama cpp agora") == "compila o llama.cpp agora"
-    # pontuação ao redor é preservada
+    # Surrounding punctuation is preserved.
     assert glossary.apply_aliases("(git hub actions)!") == "(GitHub Actions)!"
 
 
@@ -106,7 +106,7 @@ def test_token_budget_truncation() -> None:
     assert full.hotwords == "pytest, Kubernetes, PostgreSQL, llama.cpp, uv, GitHub Actions, commit"
 
     budget = build_hotwords(entries, 6, count_tokens)
-    # "pytest , Kubernetes , PostgreSQL" = 5 tokens; com ", llama.cpp" = 7 > 6
+    # "pytest , Kubernetes , PostgreSQL" = 5 tokens; adding ", llama.cpp" = 7 > 6.
     assert budget.included == ("pytest", "Kubernetes", "PostgreSQL")
     assert budget.hotwords == "pytest, Kubernetes, PostgreSQL"
     assert budget.tokens <= 6
@@ -129,16 +129,16 @@ def test_reload_on_mtime_change(tmp_path: Path) -> None:
     watcher = GlossaryWatcher(path)
     assert watcher.refresh() is True  # 1ª carga
     assert watcher.glossary.terms == ["pytest"]
-    assert watcher.refresh() is False  # nada mudou: não relê
+    assert watcher.refresh() is False  # Unchanged: do not reload.
 
     path.write_text("pytest => pai teste\nKubernetes => cubernetes\n", encoding="utf-8")
     stat = path.stat()
-    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))  # mtime avança
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))  # Advance mtime.
     assert watcher.refresh() is True
     assert watcher.glossary.terms == ["pytest", "Kubernetes"]
     assert watcher.glossary.apply_aliases("o cubernetes caiu") == "o Kubernetes caiu"
 
-    path.unlink()  # arquivo removido: glossário vazio, sem erro
+    path.unlink()  # File removed: empty glossary, no error.
     assert watcher.refresh() is True
     assert watcher.glossary.terms == []
     assert watcher.refresh() is False
@@ -163,7 +163,7 @@ def test_check_glossary_report(tmp_path: Path) -> None:
     assert report["terms"] == 7
     assert report["aliases"] == 13  # 3 + 3 + 2 + 3 + 2
     assert report["included"] == ["pytest", "Kubernetes", "PostgreSQL"]
-    assert report["tokens"] == 5  # "pytest, Kubernetes, PostgreSQL" = 3 palavras + 2 vírgulas
+    assert report["tokens"] == 5  # "pytest, Kubernetes, PostgreSQL" = 3 words + 2 commas.
     assert report["excluded"] == ["llama.cpp", "uv", "GitHub Actions", "commit"]
     warnings = report["warnings"]
     assert any("duplicate term" in w and "pytest" in w for w in warnings)

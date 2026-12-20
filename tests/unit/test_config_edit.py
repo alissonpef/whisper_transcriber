@@ -65,7 +65,7 @@ def test_real_example_roundtrip_loads(tmp_path: Path) -> None:
     assert cfg.hotkeys.dictate == "ctrl+alt+d"
     assert cfg.llm.gemini.model == "gemini-3.1-flash-lite"
     assert cfg.ask.backend == "local" and cfg.ask.speak is False
-    assert "# tiny|base|small" in target.read_text(encoding="utf-8")  # comentários preservados
+    assert "# tiny|base|small" in target.read_text(encoding="utf-8")  # Comments preserved.
     assert target.with_suffix(".toml.bak").exists()
 
 

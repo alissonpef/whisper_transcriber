@@ -53,7 +53,7 @@ def test_incognito_toggle_and_callbacks_are_isolated() -> None:
     calls: list[str] = []
     tray = TrayIcon(
         lambda: calls.append("toggle"),
-        lambda: (_ for _ in ()).throw(RuntimeError("quit failed")),  # não derruba a thread
+        lambda: (_ for _ in ()).throw(RuntimeError("quit failed")),  # Must not kill the thread.
         on_history=lambda: calls.append("history"),
         on_incognito=states.append,
     )
@@ -62,7 +62,7 @@ def test_incognito_toggle_and_callbacks_are_isolated() -> None:
     assert states == [True, False] and tray.incognito is False
     tray._handle_toggle()
     tray._handle_history()
-    tray._handle_quit()  # exceção do callback é registrada, não propagada
+    tray._handle_quit()  # Callback exception is logged, not propagated.
     assert calls == ["toggle", "history"]
 
 

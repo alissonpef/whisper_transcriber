@@ -71,7 +71,7 @@ def test_load_and_synthesize(tmp_path: Path) -> None:
 
     chunks = list(tts.synthesize("Hello, world."))  # carrega sob demanda
     assert tts.loaded and tts.sample_rate == 22_050
-    assert [len(c.pcm) for c in chunks] == [300, 200]  # chunk vazio é descartado
+    assert [len(c.pcm) for c in chunks] == [300, 200]  # Empty chunk is dropped.
     assert all(c.pcm.dtype == np.int16 and c.sample_rate == 22_050 for c in chunks)
     assert piper.voice.calls[0][1].length_scale == 1.1
     load = piper.loads[0]

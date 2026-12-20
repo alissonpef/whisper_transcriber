@@ -98,7 +98,7 @@ def test_catalog_uses_discovered_gemini_models(tmp_path: Path) -> None:
     )
     gemini = [c.gemini_model for c in choices if c.kind == "gemini"]
     assert set(gemini) == {"gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemma-4-31b-it"}
-    assert "gemini-3.1-flash-lite" not in gemini  # a API manda; o estático é só o plano B
+    assert "gemini-3.1-flash-lite" not in gemini  # API wins; static list is fallback only.
     assert Config().llm.gemini.model in gemini
 
 
@@ -276,7 +276,7 @@ def test_apply_rejects_duplicate_hotkeys_and_save_errors() -> None:
     values = SettingsValues.from_config(sc2.cfg)
     values.stt_model = "medium"
     assert "save" in (sc2.apply(values, True) or "").lower()
-    assert restarted2 == []  # não reinicia se não gravou
+    assert restarted2 == []  # Do not restart if saving failed.
 
 
 def test_apply_switches_rewrite_model_live() -> None:

@@ -46,7 +46,7 @@ def read_log(log_dir: Path) -> str:
 
 
 def test_transcript_text_not_logged_by_default(log_dir: Path) -> None:
-    setup_logging(log_dir, level="DEBUG", console=False)  # pior caso: nível DEBUG
+    setup_logging(log_dir, level="DEBUG", console=False)  # Worst case: DEBUG level.
     sd = FakeSoundDevice(tone_words_audio(["roda", "pytest"], tail_ms=900), autoplay=True)
     stt = FakeSTT([PRIVATE_TRANSCRIPT, "Thanks for watching."])
     pipeline = DictationPipeline(
@@ -65,7 +65,7 @@ def test_transcript_text_not_logged_by_default(log_dir: Path) -> None:
     content = read_log(log_dir)
     assert "dictation started" in content and "dictation finished" in content
     for word in ("hunter2", "Database", "Thanks for watching"):
-        assert word not in content  # ...mas nunca foi para o log
+        assert word not in content  # ...but never written to the log.
     get_logger("test").info("transcription: %s", redact(PRIVATE_TRANSCRIPT))
     assert f"<{len(PRIVATE_TRANSCRIPT)} chars>" in read_log(log_dir)
     assert "hunter2" not in read_log(log_dir)
@@ -88,7 +88,7 @@ def test_rotation_configured(log_dir: Path) -> None:
     root = logging.getLogger(logging_setup.ROOT_LOGGER)
     assert root.propagate is False
 
-    handler.maxBytes = 2_000  # rotação de verdade, sem escrever 1 MB
+    handler.maxBytes = 2_000  # Real rotation without writing 1 MB.
     log = get_logger("rotation")
     for i in range(200):
         log.info("line %03d with accents: action, memory", i)
@@ -119,4 +119,4 @@ def test_migrate_legacy_log(tmp_path: Path) -> None:
     assert target == tmp_path / "state" / "log" / "app.legacy.log"
     assert target.read_text(encoding="utf-8") == "legacy log"
     assert not legacy.exists()
-    assert migrate_legacy_log(legacy, tmp_path / "state" / "log") is None  # nada a migrar
+    assert migrate_legacy_log(legacy, tmp_path / "state" / "log") is None  # Nothing to migrate.

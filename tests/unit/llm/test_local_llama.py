@@ -246,15 +246,15 @@ def test_generations_never_overlap_on_the_same_model(tmp_path: Path) -> None:
     first_cancel = threading.Event()
     t1 = _consume(llm, first_cancel, first_out)
     assert module.entered.wait(5)
-    first_cancel.set()  # o usuário apertou Esc, mas a 1ª ainda está avaliando o prompt
-    t2 = _consume(llm, threading.Event(), second_out)  # nova pergunta
+    first_cancel.set()  # User pressed Esc, but the 1st request is still evaluating the prompt.
+    t2 = _consume(llm, threading.Event(), second_out)  # New question.
     t2.join(0.3)
-    assert t2.is_alive() and module.calls == 1  # espera a 1ª terminar, não gera em paralelo
+    assert t2.is_alive() and module.calls == 1  # Waits for the 1st to finish; no parallel run.
     module.release.set()
     t1.join(5)
     t2.join(5)
     assert module.calls == 2 and module.max_active == 1
-    assert second_out  # a 2ª gerou normalmente depois
+    assert second_out  # The 2nd request generated normally afterwards.
 
 
 def test_waiting_generation_gives_up_when_cancelled(tmp_path: Path) -> None:
@@ -269,7 +269,7 @@ def test_waiting_generation_gives_up_when_cancelled(tmp_path: Path) -> None:
     assert t2.is_alive()
     waiter_cancel.set()
     t2.join(2)
-    assert not t2.is_alive() and out == [] and module.calls == 1  # desistiu sem gerar
+    assert not t2.is_alive() and out == [] and module.calls == 1  # Gave up without generating.
     module.release.set()
     t1.join(5)
 

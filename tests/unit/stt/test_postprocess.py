@@ -41,7 +41,7 @@ def test_drops_prompt_echo() -> None:
         f"{STYLE} roda o pytest",
     ):
         assert post.process(transcript(echo), req, has_speech=True).dropped == "prompt_echo", echo
-    # não é eco: um termo só, fala nova e repetição curta da cauda
+    # Not an echo: single term, new speech, and short tail repetition.
     for legit in ("pytest", "Kubernetes.", "roda o pytest de novo", "roda o pytest"):
         result = post.process(transcript(legit), req, has_speech=True)
         assert result.dropped is None and result.text, legit

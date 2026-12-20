@@ -69,7 +69,7 @@ def test_quota_tracker_rotates_on_rpm_and_persists(tmp_path: Path) -> None:
     for _ in range(5):
         tracker.record_request("key-a", "gemini-4-hydrogen")
     cands = tracker.build_candidates("gemini-4-hydrogen", pool, keys)
-    # key-a esgotou no minuto para hydrogen, então tenta key-b primeiro
+    # key-a is exhausted this minute for hydrogen, so try key-b first.
     assert (cands[0].key, cands[0].model) == ("key-b", "gemini-4-hydrogen")
 
     # Recarrega do disco: contagem persiste
@@ -77,7 +77,7 @@ def test_quota_tracker_rotates_on_rpm_and_persists(tmp_path: Path) -> None:
     summary = reloaded.model_summary("gemini-4-hydrogen", keys)
     assert summary.rpd_used == 5 and summary.rpd_limit == 40
 
-    # Avança 61s -> RPM da key-a libera novamente
+    # Advance 61s -> key-a RPM is available again.
     now[0] += 61.0
     cands_after = reloaded.build_candidates("gemini-4-hydrogen", pool, keys)
     assert (cands_after[0].key, cands_after[0].model) == ("key-a", "gemini-4-hydrogen")

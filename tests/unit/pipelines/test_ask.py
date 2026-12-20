@@ -95,7 +95,7 @@ def test_cancel_stops_llm_and_tts() -> None:
         )
     )
     worker.start()
-    assert spoke.wait(3)  # SPEAKING: a voz já começou e o LLM segue gerando
+    assert spoke.wait(3)  # SPEAKING: speech started while the LLM keeps generating.
     time.sleep(0.1)
     started = time.perf_counter()
     cancel.set()
@@ -221,7 +221,7 @@ def test_ask_cycle_states_text_and_history(tmp_path: Path) -> None:
     assert ctl.state is S.IDLE
     assert ctl.view.states[-5:] == [S.RECORDING_ASK, S.FINALIZING, S.THINKING, S.SPEAKING, S.IDLE]
     assert ctl.view.text == "Q: what is a pod?\n\nA: " + "".join(ANSWER).strip()
-    assert ctl.injector.injected == []  # resposta não é colada
+    assert ctl.injector.injected == []  # Answer is not pasted.
     entry = history.last()
     assert entry is not None and entry.kind == "question"
     assert entry.text == "what is a pod?" and entry.answer == "".join(ANSWER).strip()
@@ -283,7 +283,7 @@ def test_ask_trigger_during_answer_cancels(from_popup: bool) -> None:
     else:
         press(ctl, ui, clock, "ask")
     assert ctl.state is S.IDLE and session.cancel.is_set()
-    settle(ui, bg)  # o worker termina depois; resultado antigo é ignorado
+    settle(ui, bg)  # Worker finishes later; stale result is ignored.
     assert ctl.state is S.IDLE and ctl.last_answer is None
     assert ("info", "Answer interrupted") in ctl.view.status
 

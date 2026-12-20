@@ -30,7 +30,7 @@ def test_named_pipe_single_instance() -> None:
     first = IpcServer(addr, secrets.token_bytes(32), _handler)
     first.start()
     try:
-        # o 2º Listener no mesmo nome falha: o CPython cria o pipe com
+        # A second Listener on the same name fails: CPython creates the pipe with
         # FILE_FLAG_FIRST_PIPE_INSTANCE enquanto o 1º existir
         second = IpcServer(addr, secrets.token_bytes(32), _handler)
         with pytest.raises(AlreadyRunning):
@@ -38,7 +38,7 @@ def test_named_pipe_single_instance() -> None:
     finally:
         first.close()
 
-    # depois que o dono fecha, o nome fica livre de novo
+    # Once the owner closes the pipe, the name becomes available again.
     third = IpcServer(addr, secrets.token_bytes(32), _handler)
     third.start()
     third.close()

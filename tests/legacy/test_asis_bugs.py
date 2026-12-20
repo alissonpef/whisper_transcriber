@@ -38,7 +38,7 @@ def test_legacy_silence_flush_never_fires_during_continuous_stream(legacy: Modul
     loop = threading.Thread(target=agent._transcribe_loop, daemon=True)
     loop.start()
 
-    # Stream contínuo de silêncio: 1 bloco de 4096 amostras (256 ms) a cada 256 ms por 5 s.
+    # Continuous silence stream: one 4096-sample block (256 ms) every 256 ms for 5 s.
     silence = np.zeros((4096, 1), dtype=np.float32)
     deadline = time.perf_counter() + 5.0
     next_t = time.perf_counter()

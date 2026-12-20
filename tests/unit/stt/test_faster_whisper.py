@@ -60,7 +60,7 @@ def test_transcribe_kwargs_contract() -> None:
         "hotwords": "pytest, Kubernetes",
         "no_speech_threshold": 0.6,
     }
-    assert "prefix" not in kwargs  # com prefix o faster-whisper ignora hotwords
+    assert "prefix" not in kwargs  # With prefix, faster-whisper ignores hotwords.
     assert out.text == out.raw_text == "roda o pytest"
     assert out.audio_secs == pytest.approx(1.0)
     assert out.no_speech is False
@@ -80,7 +80,7 @@ def test_no_speech_when_empty_text() -> None:
         ("linux", 0, "auto", "cpu"),
         ("windows", 1, "auto", "cuda"),
         ("windows", 0, "auto", "cpu"),
-        ("macos", 1, "auto", "cpu"),  # Apple Silicon: sempre CPU int8 (MPS = P2)
+        ("macos", 1, "auto", "cpu"),  # Apple Silicon: always CPU int8 (MPS = P2).
         ("macos", 0, "mps", "mps"),
         ("linux", 1, "cpu", "cpu"),
     ],
@@ -129,7 +129,7 @@ def test_cpu_fallback_at_runtime() -> None:
         factory_kwargs={"fail_on": {"cuda": "CUDA error: out of memory"}, "fail_at": "runtime"},
     )
     assert stt.load().device == "cuda"
-    out = stt.transcribe(AUDIO, SttRequest())  # 2ª chamada na GPU falha → CPU e repete
+    out = stt.transcribe(AUDIO, SttRequest())  # 2nd GPU call fails -> falls back to CPU & retries.
     assert out.text == "text"
     assert stt.runtime.device == "cpu" and stt.runtime.fell_back
 
@@ -177,7 +177,7 @@ def test_offline_missing_model_raises_clear_error() -> None:
 
 def test_count_tokens_uses_hf_tokenizer() -> None:
     stt = make_stt()
-    assert stt.count_tokens("pytest, Kubernetes, uv") == 5  # 3 palavras + 2 vírgulas
+    assert stt.count_tokens("pytest, Kubernetes, uv") == 5  # 3 words + 2 commas.
 
 
 def test_prepare_cuda_dlls_adds_dir_and_path(tmp_path: Path) -> None:
@@ -227,7 +227,7 @@ def test_context_tail_passed_as_initial_prompt() -> None:
     pipeline.stop(timeout_s=10)
 
     calls = stt._model.calls  # [aquecimento, 1º segmento, 2º segmento]
-    assert calls[1]["initial_prompt"] == cfg.stt.style_prompt  # sessão nova: só o estilo
+    assert calls[1]["initial_prompt"] == cfg.stt.style_prompt  # New session: style prompt only.
     expected_tail = " ".join(f"word{i}" for i in range(10, 40))
     assert calls[2]["initial_prompt"] == f"{cfg.stt.style_prompt} {expected_tail}"
     assert calls[2]["condition_on_previous_text"] is False

@@ -56,11 +56,11 @@ def test_first_sentence_spoken_before_llm_finishes() -> None:
     ]
     first_synth = tts.sentences[0][1]
     assert sd.first_write_at is not None
-    assert first_synth < llm_done and sd.first_write_at < llm_done  # já falando
+    assert first_synth < llm_done and sd.first_write_at < llm_done  # Already speaking.
     assert speaker.first_audio_at is not None and speaker.first_audio_at < llm_done
     assert speaker.sentences_spoken == 3 and speaker.error is None
     stream = sd.output_streams[0]
-    assert len(sd.output_streams) == 1  # um único OutputStream para a resposta toda
+    assert len(sd.output_streams) == 1  # Single OutputStream for the entire answer.
     assert stream.kwargs["samplerate"] == 22_050 and stream.kwargs["dtype"] == "int16"
     assert sum(len(w) for w in stream.written) == 3 * 2205
     assert stream.closed and not stream.aborted
@@ -85,7 +85,7 @@ def test_cancel_stops_speech_quickly() -> None:
     assert elapsed_ms <= 200  # RF-21
     stream = sd.output_streams[0]
     assert stream.aborted and stream.closed
-    assert sum(len(w) for w in stream.written) < 22_050  # parou no começo da 1ª frase
+    assert sum(len(w) for w in stream.written) < 22_050  # Stopped at the start of sentence 1.
     assert [s for s, _ in tts.sentences] == ["A very long sentence."]
 
 
@@ -144,4 +144,4 @@ def test_resolve_output_device() -> None:
     assert resolve_output_device(sd, "3") == 3
     assert resolve_output_device(sd, "realtek") == 1
     with pytest.raises(PlaybackUnavailable):
-        resolve_output_device(sd, "microphone")  # existe, mas não é saída
+        resolve_output_device(sd, "microphone")  # Exists, but is not an output device.

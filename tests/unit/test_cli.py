@@ -39,7 +39,7 @@ def test_doctor_runs_without_gpu(
     assert report["app"]["running"] is False
     assert isinstance(report["problems"], list)
 
-    # saída humana também não quebra
+    # Human-readable output must not crash either.
     assert cli.main(["doctor"]) == cli.EXIT_OK
     text = capsys.readouterr().out
     assert "[stt]" in text and "[backends]" in text
@@ -225,13 +225,13 @@ def test_config_init_show_and_force(capsys: pytest.CaptureFixture[str]) -> None:
     assert target.exists()
     capsys.readouterr()
 
-    # 2º init sem --force: erro de uso (exit 1), não sobrescreve
+    # 2nd init without --force: usage error (exit 1), does not overwrite.
     target.write_text('[stt]\nmodel = "tiny"\n', encoding="utf-8")
     assert cli.main(["config", "init"]) == cli.EXIT_USAGE
     assert "already exists" in capsys.readouterr().err
     assert "tiny" in target.read_text(encoding="utf-8")
 
-    # show: TOML válido com a config efetiva
+    # show: valid TOML matching the effective config.
     assert cli.main(["config", "show"]) == cli.EXIT_OK
     out = capsys.readouterr().out
     shown = tomllib.loads(out)
@@ -262,7 +262,7 @@ def test_logs_tail_and_path(capsys: pytest.CaptureFixture[str]) -> None:
     cfg = load_config()
     log_file = cfg.log_dir / "app.log"
 
-    assert cli.main(["logs"]) == cli.EXIT_UNAVAILABLE  # ainda sem log
+    assert cli.main(["logs"]) == cli.EXIT_UNAVAILABLE  # No log file yet.
     capsys.readouterr()
 
     log_file.parent.mkdir(parents=True, exist_ok=True)

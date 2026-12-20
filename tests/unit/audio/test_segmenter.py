@@ -63,13 +63,13 @@ def test_endpoint_after_silence_flushes_segment() -> None:
     first = tone_words_audio(["roda", "pytest"], lead_ms=200)
     feed_all(seg, np.concatenate([first, silence(1.0)]))
 
-    # o 1º segmento sai durante a gravação, sem esperar o stop
+    # The 1st segment closes during recording without waiting for stop.
     assert len(collector.segments) == 1
     s = collector.segments[0]
     assert s.reason == "endpoint" and not s.is_final and s.index == 0
     assert collector.has_speech[0] is True
     speech_end = first.size
-    # corte dentro do silêncio: depois do fim da fala, antes de endpoint_silence_ms
+    # Split within silence: after speech ends, before endpoint_silence_ms.
     assert speech_end <= s.audio.size <= speech_end + ms(700)
     assert np.array_equal(s.audio, np.concatenate([first, silence(1.0)])[: s.audio.size])
 
@@ -77,7 +77,7 @@ def test_endpoint_after_silence_flushes_segment() -> None:
 def test_endpoint_needs_configured_silence() -> None:
     collector = Collector()
     seg = make(collector, endpoint_silence_ms=700)
-    # pausas de 500 ms entre palavras não fecham segmento
+    # 500 ms pauses between words do not close a segment.
     audio = np.concatenate([speech(0.5), silence(0.5), speech(0.5), silence(0.5), speech(0.5)])
     feed_all(seg, audio)
     assert collector.segments == []
@@ -88,7 +88,7 @@ def test_endpoint_needs_configured_silence() -> None:
 def test_continuous_speech_forces_cut_at_max_segment() -> None:
     collector = Collector()
     seg = make(collector, max_segment_s=5.0)
-    # fala contínua com um "vale" de energia em 4,2 s (dentro dos últimos 2 s antes de 5 s)
+    # Continuous speech with an energy dip at 4.2 s (within the last 2 s before 5 s).
     audio = speech(6.0)
     dip = slice(ms(4200), ms(4240))
     audio[dip] *= 0.01
@@ -98,7 +98,7 @@ def test_continuous_speech_forces_cut_at_max_segment() -> None:
     first = collector.segments[0]
     assert first.reason == "max_len"
     assert first.audio.size <= SAMPLE_RATE * 5 + BLOCK
-    # o corte cai no vale de energia, não no limite cego de 5 s
+    # The split falls on the energy dip, not blindly at 5 s.
     assert ms(4200) <= first.audio.size <= ms(4240)
     assert collector.has_speech[0] is True
 
@@ -143,7 +143,7 @@ def test_no_samples_lost_across_segments(block: int) -> None:
 def test_final_segment_emitted_on_stop_even_without_endpoint() -> None:
     collector = Collector()
     seg = make(collector)
-    # a última palavra termina junto com o stop: nenhum silêncio depois dela
+    # Last word ends right at stop: no trailing silence follows it.
     audio = tone_words_audio(["roda", "pytest", "no", "container"], lead_ms=100)
     feed_all(seg, audio)
     assert collector.segments == []
@@ -161,7 +161,7 @@ def test_final_segment_without_speech_is_flagged() -> None:
     feed_all(seg, np.concatenate([speech(1.0), silence(1.5)]))
     seg.finish()
     assert [s.reason for s in collector.segments] == ["endpoint", "stop"]
-    assert collector.has_speech == [True, False]  # o resto é só silêncio
+    assert collector.has_speech == [True, False]  # Remainder is silence only.
 
 
 def test_final_segment_emitted_when_empty() -> None:
@@ -179,7 +179,7 @@ def test_short_click_is_not_speech() -> None:
     collector = Collector()
     seg = make(collector, min_speech_ms=250)
     feed_all(seg, np.concatenate([silence(0.5), speech(0.06), silence(2.0)]))
-    assert collector.segments == []  # estalo de 60 ms não abre fala nem fecha segmento
+    assert collector.segments == []  # 60 ms click neither opens speech nor closes a segment.
 
 
 def test_endpoint_cut_uses_event_position() -> None:

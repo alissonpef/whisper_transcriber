@@ -55,7 +55,7 @@ def test_windows_paths_use_localappdata(
 ) -> None:
     local = tmp_path / "AppData" / "Local"
     monkeypatch.setenv("LOCALAPPDATA", str(local))
-    # Fora do Windows o platformdirs resolve via ctypes/registro; simulamos a pasta do usuário.
+    # Outside Windows, platformdirs resolves via ctypes/registry; simulate the home dir.
 
     monkeypatch.setattr(
         win, "get_win_folder", lambda name: str(local) if "LOCAL" in name else str(tmp_path)

@@ -47,7 +47,7 @@ ALL_TOOLS = {"xclip", "wl-copy", "wl-paste", "xdotool", "wtype", "ydotool", "not
             "registerhotkey",
             "Win32Clipboard",
         ),
-        # sem Quartz neste host: CGEvent indisponível, cai para osascript
+        # Without Quartz on this host, CGEvent is unavailable and falls back to osascript.
         (PlatformInfo("macos", "arm64", "quartz"), "osascript", "pynput", "NSPasteboardClipboard"),
     ],
 )
@@ -154,6 +154,6 @@ def test_no_foreign_imports() -> None:
     loaded = data["modules"]
     for prefix in FOREIGN[data["os"]]:
         assert not [m for m in loaded if m == prefix or m.startswith(prefix + ".")], prefix
-    # importar factory/cli não carrega bibliotecas pesadas
+    # Importing factory/cli must not load heavy libraries.
     for heavy in ("numpy", "ctranslate2", "faster_whisper", "llama_cpp", "tkinter", "pynput"):
         assert heavy not in loaded, heavy

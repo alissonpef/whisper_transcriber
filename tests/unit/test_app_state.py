@@ -145,11 +145,11 @@ def test_toggle_dictate_cycle() -> None:
     settle(ui, bg)
     assert ctl.state is S.IDLE
 
-    assert press(ctl, ui, clock) == "IDLE"  # o IPC responde com o estado do momento
+    assert press(ctl, ui, clock) == "IDLE"  # IPC replies with the current state.
     assert ctl.state is S.RECORDING_DICTATE
     assert ctl.pipeline.calls == ["prepare", "start"]
     assert ctl.injector.sessions == 1
-    assert ctl.view.shown == [False]  # RF-35: aparece sem roubar o foco
+    assert ctl.view.shown == [False]  # RF-35: appears without stealing focus.
 
     press(ctl, ui, clock)
     assert ctl.state is S.FINALIZING
@@ -174,7 +174,7 @@ def test_triggers_ignored_while_finalizing() -> None:
     bg.run_all()  # stop() termina
     ui.run_all()
     assert ctl.state is S.OUTPUT
-    press(ctl, ui, clock)  # OUTPUT também ignora
+    press(ctl, ui, clock)  # OUTPUT is also ignored.
     assert ctl.state is S.OUTPUT
     settle(ui, bg)
     assert ctl.state is S.IDLE
@@ -233,7 +233,7 @@ def test_load_failure_goes_to_error_and_retries() -> None:
     settle(ui, bg)
     assert ctl.state is S.ERROR and ctl.load_error == "no model"
     ctl.pipeline.fail_prepare = None
-    press(ctl, ui, clock)  # dictate em ERROR tenta carregar de novo e grava
+    press(ctl, ui, clock)  # dictate in ERROR retries loading and records.
     settle(ui, bg)
     assert ctl.state is S.RECORDING_DICTATE
 
@@ -283,7 +283,7 @@ def test_rewrite_requires_llm_and_text() -> None:
     ctl2, ui2, bg2, _ = make(llm=FakeLLM())
     ctl2.load()
     settle(ui2, bg2)
-    assert not ctl2.start_rewrite()  # sem texto
+    assert not ctl2.start_rewrite()  # No text.
 
 
 def test_state_machine_rejects_invalid_transition() -> None:
@@ -343,7 +343,7 @@ def test_dictation_recorded_in_history(tmp_path: Any) -> None:
         "cuda",
     )
     assert entry.latency_ms == 20 and entry.audio_secs == 1.0
-    assert ctl.injector.injected == ["run pytest"]  # colou antes de gravar
+    assert ctl.injector.injected == ["run pytest"]  # Pasted before recording history.
     store.close()
 
 
@@ -360,7 +360,7 @@ def test_incognito_toggle_skips_history(tmp_path: Any) -> None:
 
 def test_history_failure_does_not_break_dictation(tmp_path: Any) -> None:
     ctl, ui, bg, clock, store = _with_history(tmp_path)
-    store.close()  # banco fechado: add() falha
+    store.close()  # Closed database: add() fails.
     _dictate_once(ctl, ui, bg, clock)
     assert ctl.state is S.IDLE
     assert ctl.injector.injected == ["run pytest"]
@@ -373,16 +373,16 @@ def test_late_rewrite_callback_does_not_erase_newer_text() -> None:
     settle(ui, bg)
     ctl.view.set_text("run pi test")
     assert ctl.start_rewrite()
-    rewrite_work = bg.tasks.pop(0)  # o LLM ainda está avaliando o prompt
+    rewrite_work = bg.tasks.pop(0)  # LLM is still evaluating the prompt.
     press(ctl, ui, clock)  # novo ditado cancela a reescrita
     press(ctl, ui, clock)
     settle(ui, bg)
     assert "new dictation" in ctl.view.text and ctl.state is S.IDLE
     errors_before = [s for s in ctl.view.status if s[0] == "error"]
 
-    rewrite_work()  # só agora o worker antigo termina (vê o cancel) e agenda o callback
+    rewrite_work()  # Only now does the old worker finish (sees cancel) and schedule callback.
     ui.run_all()
 
-    assert "new dictation" in ctl.view.text  # não foi sobrescrito pelo original
+    assert "new dictation" in ctl.view.text  # Not overwritten by the original text.
     assert [s for s in ctl.view.status if s[0] == "error"] == errors_before
     assert not ctl.rewrite.running

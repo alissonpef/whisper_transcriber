@@ -34,7 +34,7 @@ def test_registerhotkey_flags_include_norepeat() -> None:
         assert fired == ["dictate"]
     finally:
         backend.stop()
-    # registro e laço de mensagens na MESMA thread (que não é a do chamador)
+    # Registration and message loop must run on the SAME thread (not the caller's thread).
     assert len(set(fake.thread_ids)) == 1 and fake.thread_ids[0] != threading.get_ident()
     assert sorted(fake.unregistered) == sorted(r[0] for r in fake.registered)
     assert fake.posted and fake.posted[-1][1] == FakeWin32.WM_QUIT
@@ -43,7 +43,7 @@ def test_registerhotkey_flags_include_norepeat() -> None:
 def test_register_failure_reported_not_hooked() -> None:
 
     fake = FakeWin32()
-    fake.busy_combos.add((MOD_CONTROL | MOD_SHIFT, 0x20))  # outro app já usa Ctrl+Shift+Space
+    fake.busy_combos.add((MOD_CONTROL | MOD_SHIFT, 0x20))  # Another app owns Ctrl+Shift+Space.
     backend = RegisterHotkeys(user32=fake, kernel32=fake)
     errors = backend.start({"dictate": "ctrl+shift+space", "cancel": ""}, lambda a: None)
     backend.stop()

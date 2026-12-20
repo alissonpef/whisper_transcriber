@@ -86,7 +86,7 @@ def test_untrusted_falls_back_to_clipboard() -> None:
     assert CGEventPaste(quartz=FakeQuartz(), trusted=lambda: None).precheck() is None
     assert CGEventPaste(quartz=FakeQuartz()).precheck() is None
 
-    # de ponta a ponta: o Injector copia, avisa e não envia a tecla
+    # End-to-end: Injector copies, notifies, and does not send the keystroke.
     runner = FakeRunner()
     backends = select_backends(
         Config(),
@@ -199,7 +199,7 @@ def test_notifier_escapes_applescript() -> None:
 def test_accessibility_permission_sources() -> None:
     assert accessibility_trusted(listener=SimpleNamespace(IS_TRUSTED=True)) is True
     assert accessibility_trusted(listener=SimpleNamespace(IS_TRUSTED=False)) is False
-    # sem IS_TRUSTED no pynput: cai para AXIsProcessTrusted
+    # Without IS_TRUSTED in pynput, falls back to AXIsProcessTrusted.
     fallback = SimpleNamespace(AXIsProcessTrusted=lambda: False)
     assert accessibility_trusted(listener=SimpleNamespace(), quartz=fallback) is False
     assert accessibility_trusted(listener=SimpleNamespace(), quartz=SimpleNamespace()) is None
@@ -245,7 +245,7 @@ def test_mac_hotkeys_report_missing_accessibility() -> None:
     denied = MacHotkeys(keyboard_module=keyboard, trusted=lambda: False)
     errors = denied.start(bindings, lambda _a: None)  # type: ignore[arg-type]
     assert len(errors) == 1 and "Privacy & Security -> Accessibility" in errors[0]
-    assert "wt trigger" in errors[0] and len(started[0]) == 2  # registrou mesmo assim
+    assert "wt trigger" in errors[0] and len(started[0]) == 2  # Still registered the rest.
 
     granted = MacHotkeys(keyboard_module=keyboard, trusted=lambda: True)
     assert granted.start(bindings, lambda _a: None) == []  # type: ignore[arg-type]

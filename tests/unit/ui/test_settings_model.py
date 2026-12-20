@@ -24,7 +24,7 @@ def test_hotkey_capture_builds_canonical_combo() -> None:
     cap.release("space")
     assert cap.press("F9") == "ctrl+f9"
     cap.release("Control_L")
-    with pytest.raises(HotkeyError):  # sem modificador
+    with pytest.raises(HotkeyError):  # Missing modifier.
         cap.press("a")
 
 

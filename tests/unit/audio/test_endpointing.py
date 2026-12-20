@@ -41,7 +41,7 @@ def test_energy_gate_floor_adapts_to_steady_noise() -> None:
     assert gate.noise_floor == pytest.approx(-35.0, abs=0.5)
     assert gate.threshold == pytest.approx(-25.0, abs=0.5)
     assert not gate.is_loud(-34.0) and gate.is_loud(-15.0)
-    for _ in range(50):  # o ruído some: o piso desce rápido
+    for _ in range(50):  # Noise disappears: noise floor drops quickly.
         gate.update_floor(-200.0)
     assert gate.threshold == -50.0
     gate.reset()
@@ -76,9 +76,9 @@ def test_silero_detects_real_speech_boundaries() -> None:
 
 def test_silero_ignores_steady_noise() -> None:
     noise = read_wav(CI_TINY / "silence_noise.wav")
-    assert block_dbfs(noise) > -50.0  # o ruído passa do gate fixo...
+    assert block_dbfs(noise) > -50.0  # Noise passes the fixed gate...
     events = run(SileroEndpointer(), np.tile(noise, 2))
-    assert events == []  # ...mas o VAD não confunde com fala
+    assert events == []  # ...but VAD does not confuse it with speech.
 
 
 def test_vad_failure_falls_back_to_energy() -> None:
@@ -109,7 +109,7 @@ def test_soft_speech_recognized_by_vad_delays_endpoint() -> None:
     endpointer = SileroEndpointer(speech_fn=vad)
     loud = 0.3 * np.ones(SR, np.float32)
     soft = 0.001 * np.ones(SR, np.float32)  # -60 dBFS: abaixo do gate
-    state["speech_until"] = 2 * SR  # o "VAD" diz que há fala até 2 s
+    state["speech_until"] = 2 * SR  # The "VAD" reports speech up to 2 s.
     events = run(endpointer, np.concatenate([loud, soft, np.zeros(SR, np.float32)]))
     assert [e.kind for e in events] == ["speech_start", "speech_end"]
     assert events[1].sample == 2 * SR

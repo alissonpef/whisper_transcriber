@@ -39,7 +39,7 @@ def test_llm_choices_local_gemini_and_cache(tmp_path: Path) -> None:
     by_id = {c.id: c for c in choices}
     assert by_id["local:unsloth/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_M.gguf"].cached
     assert not by_id["local:unsloth/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf"].cached
-    assert "local:other/Model-GGUF/m-q4.gguf" not in by_id  # lista fixa sem poluir com cache
+    assert "local:other/Model-GGUF/m-q4.gguf" not in by_id  # Fixed list, unpolluted by cache.
     gem = by_id["gemini:gemini-3.5-flash-lite"]
     assert not gem.available and gem.reason == "no key" and "Google" in gem.description
 

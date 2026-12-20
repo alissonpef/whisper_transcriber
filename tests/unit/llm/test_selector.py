@@ -72,14 +72,14 @@ def test_unavailable_models_are_refused_with_reason(tmp_path: Path) -> None:
 def test_gemini_asks_confirmation_once_and_can_be_declined(tmp_path: Path) -> None:
     selector, controller, saved, _ = make(tmp_path, confirm=False)
     ok, _ = selector.select("gemini:gemini-3.5-flash-lite")
-    assert not ok and controller.llm is None and saved == []  # nada trocado nem gravado
+    assert not ok and controller.llm is None and saved == []  # Nothing switched or saved.
 
     selector, controller, saved, _ = make(tmp_path, confirm=True)
     asked: list[int] = []
     selector._confirm_cloud = lambda: asked.append(1) or True  # type: ignore[method-assign]
     assert selector.select("gemini:gemini-3.5-flash-lite")[0]
     assert selector.select("gemini:gemini-3.1-flash-lite")[0]
-    assert asked == [1]  # só a 1ª vez
+    assert asked == [1]  # Prompt only the first time.
     assert saved[-1] == {
         "rewrite": {"backend": "gemini"},
         "llm.gemini": {"model": "gemini-3.1-flash-lite"},

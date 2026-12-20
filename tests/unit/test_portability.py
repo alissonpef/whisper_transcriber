@@ -10,7 +10,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "whisper_transcriber"
 
-# só existem em POSIX; no Windows os.kill(pid, 0) chega a encerrar o processo (G17)
+# POSIX-only; on Windows os.kill(pid, 0) actually terminates the process (G17).
 POSIX_ONLY = {("os", "kill"), ("signal", "pause"), ("os", "getuid"), ("os", "killpg")}
 
 

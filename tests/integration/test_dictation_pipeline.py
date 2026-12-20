@@ -58,13 +58,13 @@ def test_wav_to_text_with_fake_stt() -> None:
         capture=SoundDeviceCapture(sd_module=sd),
         glossary=Glossary(parse_hotwords("pytest => pai teste")),
         hooks=DictationHooks(on_partial=partials.append),
-    )  # endpointer padrão: Silero ONNX de verdade sobre a fala sintética
+    )  # Default endpointer: real Silero ONNX over synthetic speech.
     pipeline.start()
     wait_until(sd.exhausted.is_set)
     result = pipeline.stop(timeout_s=10)
 
-    # o 1º trecho saiu durante a gravação (o fake segue mandando silêncio depois do fim do
-    # WAV, então o 2º também pode fechar por endpoint antes do stop)
+    # The 1st segment closed during recording (the fake keeps sending silence after the
+    # WAV ends, so the 2nd may also close on endpoint before stop).
     assert partials[0] == "Faz o merge da branch"
     assert result.text == "Faz o merge da branch roda o pytest no container."
     assert result.segments_transcribed == 2
@@ -79,7 +79,7 @@ def test_wav_to_text_with_fake_stt() -> None:
 
 def test_last_word_preserved() -> None:
     words = ["roda", "pytest", "no", "container"]
-    audio = tone_words_audio(words, lead_ms=200)  # termina exatamente na última palavra
+    audio = tone_words_audio(words, lead_ms=200)  # Ends right on the last word.
     sd = FakeSoundDevice(audio, autoplay=True, realtime=True, pending_on_stop=2)
     stt = ToneWordSTT()
     cfg = Config()
@@ -90,8 +90,8 @@ def test_last_word_preserved() -> None:
         hooks=DictationHooks(endpointer_factory=energy_endpointer),
     )
     pipeline.start()
-    # o usuário solta o atalho ainda durante a última palavra: faltam tail_grace (250 ms)
-    # + 2 blocos que ainda estão no buffer do PortAudio
+    # User releases the hotkey during the last word: tail_grace (250 ms) plus
+    # 2 pending PortAudio buffer blocks still need to be captured.
     early_stop = audio.size - SR * cfg.audio.tail_grace_ms // 1000 - 2 * 512
     wait_until(lambda: sd.cursor >= early_stop)
     result = pipeline.stop(timeout_s=10)
@@ -116,7 +116,7 @@ def test_cancel_discards_session() -> None:
     wait_until(sd.exhausted.is_set)
     pipeline.cancel()
     assert not pipeline.active
-    pipeline.start()  # uma nova sessão funciona depois do cancel
+    pipeline.start()  # A new session works after cancel.
     pipeline.stop(timeout_s=5)
 
 
@@ -133,7 +133,7 @@ def test_silent_session_returns_empty_text() -> None:
     wait_until(sd.exhausted.is_set)
     result = pipeline.stop(timeout_s=5)
     assert result.text == ""
-    assert stt.calls == []  # sem fala: o STT nem é chamado (RF-08 a)
+    assert stt.calls == []  # No speech: STT is never called (RF-08 a).
     assert result.dropped == {"no_vad_speech": 1}
 
 
@@ -194,7 +194,7 @@ def test_failed_microphone_open_does_not_block_next_session() -> None:
         pipeline.start()
     assert not pipeline.active
 
-    pipeline.start()  # o microfone voltou: precisa funcionar
+    pipeline.start()  # Microphone recovered: must work again.
     assert pipeline.active
     pipeline.cancel()
     assert not pipeline.active
@@ -221,7 +221,7 @@ def test_cancelled_session_never_emits_partial() -> None:
     )
     pipeline.start()
     assert entered.wait(10), "STT did not receive any segment"
-    pipeline.cancel()  # Esc enquanto o STT ainda transcreve o 1º trecho
+    pipeline.cancel()  # Esc while STT is still transcribing the 1st segment.
     gate.set()
-    time.sleep(0.5)  # dá tempo de o worker (errado) emitir o parcial
+    time.sleep(0.5)  # Give the stale worker time to emit a partial result.
     assert partials == []

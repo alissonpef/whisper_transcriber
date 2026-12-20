@@ -70,7 +70,7 @@ def test_auto_prefers_gemini_when_allowed() -> None:
     assert (answer.backend, text, answer.cloud_blocked) == ("gemini", "cloud", None)
     assert local.calls == []
 
-    # sem cliente de nuvem (sem chave) ou com ele indisponível: local
+    # Without a cloud client (no key) or when unavailable: use local.
     assert (
         ask(make_router(cloud=FakeLLM(name="gemini", is_cloud=True, available=False)))[0].backend
         == "local"
@@ -78,7 +78,7 @@ def test_auto_prefers_gemini_when_allowed() -> None:
     no_key = LLMRouter(mode="auto", local=FakeLLM(["local"]), cloud=None)
     answer, _ = ask(no_key)
     assert (answer.backend, answer.cloud_blocked) == ("local", "no_client")
-    # backend = "local" ignora a nuvem mesmo disponível
+    # backend = "local" ignores the cloud even when available.
     assert ask(make_router(mode="local"))[0].backend == "local"
 
 
@@ -90,10 +90,10 @@ def test_gemini_429_falls_back_to_local() -> None:
 
     answer, text = ask(router)
     assert (answer.backend, text, answer.fell_back) == ("local", "local answer", True)
-    assert len(cloud.calls) == 1  # sem retry na nuvem dentro da mesma pergunta
-    assert len(local.calls) == 1 and local.calls[0] == cloud.calls[0]  # mesma pergunta
+    assert len(cloud.calls) == 1  # No cloud retry within the same question.
+    assert len(local.calls) == 1 and local.calls[0] == cloud.calls[0]  # Same question.
 
-    # cooldown: a próxima pergunta nem tenta a nuvem
+    # Cooldown: the next question does not even try the cloud.
     answer, _ = ask(router)
     assert (answer.backend, answer.cloud_blocked) == ("local", "cooldown")
     assert len(cloud.calls) == 1
@@ -106,15 +106,15 @@ def test_gemini_429_falls_back_to_local() -> None:
 def test_clipboard_not_sent_to_cloud_by_default() -> None:
     cloud = FakeLLM(["cloud"], name="gemini", is_cloud=True)
     local = FakeLLM(["local"])
-    router = make_router(cloud=cloud, local=local)  # cloud_clipboard padrão = "never"
+    router = make_router(cloud=cloud, local=local)  # Default cloud_clipboard = "never".
     assert router.cloud_clipboard == "never"
 
     answer, _ = ask(router, "what does this error mean?", "Traceback (most recent call last)")
     assert (answer.backend, answer.cloud_blocked) == ("local", "clipboard")  # A2.8
     assert cloud.calls == []
-    assert "Traceback" in local.calls[0][1].content  # o local recebe o contexto
+    assert "Traceback" in local.calls[0][1].content  # Local receives the context.
 
-    # sem clipboard, a mesma configuração usa a nuvem
+    # Without clipboard content, the same config uses the cloud.
     assert ask(router)[0].backend == "gemini"
 
 
@@ -126,12 +126,12 @@ def test_secret_detection_blocks_cloud(caplog: pytest.LogCaptureFixture) -> None
     assert (answer.backend, text, answer.cloud_blocked) == ("local", "local", "secret")  # A2.9
     assert cloud.calls == []
     assert "cloud_blocked=secret" in caplog.text
-    assert AWS_KEY not in caplog.text  # o log diz o tipo, nunca o segredo
+    assert AWS_KEY not in caplog.text  # Logs report the secret type, never the value.
 
-    # segredo na própria pergunta também bloqueia; sem segredo, "always" libera
+    # A secret in the question also blocks cloud; without secrets, "always" allows it.
     assert ask(router, f"my key is {AWS_KEY}, is it right?")[0].cloud_blocked == "secret"
     assert ask(router, "explain", "KeyError: 'x'")[0].backend == "gemini"
-    # block_secrets = false é escolha explícita do usuário
+    # block_secrets = false is an explicit user choice.
     permissive = make_router(cloud_clipboard="always", block_secrets=False)
     assert ask(permissive, "explain", AWS_KEY)[0].backend == "gemini"
 
@@ -145,13 +145,13 @@ def test_confirm_mode_asks_only_when_clipboard_present() -> None:
         return next(answers)
 
     router = make_router(cloud_clipboard="confirm", confirm=confirm)
-    assert ask(router)[0].backend == "gemini" and asked == []  # sem clipboard: não pergunta
+    assert ask(router)[0].backend == "gemini" and asked == []  # No clipboard: do not prompt.
     assert ask(router, "explain", "log")[0].cloud_blocked == "not_confirmed"
     assert ask(router, "explain", "log")[0].backend == "gemini"
     assert len(asked) == 2
-    # sem quem confirme (sem UI), "confirm" equivale a "never"
+    # Without a confirmation callback (no UI), "confirm" behaves like "never".
     assert ask(make_router(cloud_clipboard="confirm"), "x", "log")[0].backend == "local"
-    # segredo bloqueia antes de incomodar o usuário
+    # Secrets block cloud before prompting the user.
     asked.clear()
     assert ask(router, "explain", AWS_KEY)[0].cloud_blocked == "secret" and asked == []
 
@@ -191,7 +191,7 @@ def test_request_error_does_not_trigger_cooldown() -> None:
     router = make_router(cloud=FakeLLM(name="gemini", is_cloud=True, error=err))
     assert ask(router)[0].backend == "local"
     assert not router.cloud_cooling_down()
-    router.cloud_failed(LLMError("timeout"))  # sem causa HTTP: rede/timeout
+    router.cloud_failed(LLMError("timeout"))  # No HTTP cause: network/timeout.
     assert router.cloud_cooling_down()
 
 

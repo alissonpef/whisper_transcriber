@@ -66,7 +66,7 @@ class Recorder:
         self.event = threading.Event()
 
     def __call__(self, message: dict[str, Any]) -> dict[str, Any]:
-        # ping é a sondagem de instância única/vida; como o _IpcRouter, não conta como ação
+        # ping is the single-instance/liveness probe; like _IpcRouter, it is not queued.
         if message["action"] != "ping":
             self.actions.append(message["action"])
         self.event.set()
@@ -103,7 +103,7 @@ def test_roundtrip_dictate_action(server: tuple[IpcServer, Recorder], paths: App
     reply = send_action("dictate", paths=paths)
     assert reply == {"ok": True, "state": "RECORDING"}
     assert handler.actions == ["dictate"]
-    # ping responde sem passar pelo controller como ação de usuário
+    # ping responds without forwarding through the controller as a user action.
     assert send_action("ping", paths=paths)["ok"] is True
 
 
@@ -112,14 +112,14 @@ def test_rejects_wrong_authkey(server: tuple[IpcServer, Recorder], paths: AppPat
     with pytest.raises(AppNotRunning):
         send_action("dictate", paths=paths, authkey=b"\x00" * ipc.KEY_BYTES)
     assert handler.actions == []
-    # o servidor continua de pé para quem tem a chave
+    # Server stays up for callers holding the valid key.
     assert send_action("show", paths=paths)["ok"] is True
     assert handler.actions == ["show"]
 
 
 def test_never_unpickles(server: tuple[IpcServer, Recorder], paths: AppPaths) -> None:
     srv, handler = server
-    # 1) inspeção: só send_bytes/recv_bytes; nada de send()/recv() (que usam pickle)
+    # 1) Inspection: send_bytes/recv_bytes only; no send()/recv() (which use pickle).
     tree = ast.parse(inspect.getsource(ipc))
     calls = {
         node.func.attr
@@ -135,7 +135,7 @@ def test_never_unpickles(server: tuple[IpcServer, Recorder], paths: AppPaths) ->
         for alias in node.names
     }
 
-    # 2) mensagem pickle de verdade é rejeitada sem ser desserializada
+    # 2) Real pickle payloads are rejected without being deserialized.
     UNPICKLED.clear()
     key = paths.ipc_key_file.read_bytes()
     with Client(srv.addr.address, family=srv.addr.family, authkey=key) as conn:
@@ -162,7 +162,7 @@ def test_invalid_messages_are_rejected(server: tuple[IpcServer, Recorder], paths
 def test_authkey_is_32_random_bytes(server: tuple[IpcServer, Recorder], paths: AppPaths) -> None:
     key = paths.ipc_key_file.read_bytes()
     assert len(key) == 32
-    assert key != ipc.create_authkey(resolve_paths())  # nova a cada `wt run`
+    assert key != ipc.create_authkey(resolve_paths())  # Fresh key on every `wt run`.
 
 
 def test_second_instance_forwards_and_exits(
@@ -175,7 +175,7 @@ def test_second_instance_forwards_and_exits(
     assert runtime.run_app(record=True, cfg=load_config()) == 0
 
     assert handler.actions == ["show", "dictate"]
-    # a 2ª instância não sobrescreve a chave nem apaga os arquivos da 1ª
+    # The 2nd instance neither overwrites the key nor deletes files of the 1st.
     assert paths.ipc_key_file.read_bytes() == key_before
     assert send_action("ping", paths=paths)["ok"] is True
 
@@ -212,7 +212,7 @@ def test_trigger_exit_code_2_when_not_running(
     assert cli.main(["trigger", "ping", "--json"]) == cli.EXIT_NOT_RUNNING
     assert json.loads(capsys.readouterr().out)["error"] == "not_running"
 
-    # chave órfã de um app que morreu: mesmo resultado (sem PID, sem os.kill)
+    # Orphan key from a dead process: same result (no PID, no os.kill).
     ipc.create_authkey(paths)
     assert cli.main(["trigger", "cancel"]) == cli.EXIT_NOT_RUNNING
     assert spawned == []
@@ -282,7 +282,7 @@ def test_router_queues_until_controller_attached() -> None:
         return "RECORDING"
 
     router.attach(trigger)
-    assert seen == ["dictate"]  # ping não é enfileirado
+    assert seen == ["dictate"]  # ping is not queued.
     assert router({"action": "cancel"}) == {"ok": True, "state": "RECORDING"}
     assert seen == ["dictate", "cancel"]
 

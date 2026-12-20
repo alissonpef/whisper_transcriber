@@ -36,8 +36,8 @@ def test_stop_delivers_pending_blocks() -> None:
 
     total = capture.stop(tail_grace_ms=0)
 
-    assert total == 7 * 512  # 4 durante + 3 pendentes entregues pelo stream.stop()
-    assert out.qsize() == 7  # nada foi drenado/descartado
+    assert total == 7 * 512  # 4 during capture + 3 pending delivered by stream.stop().
+    assert out.qsize() == 7  # Nothing was drained or discarded.
     assert sd.streams[0].closed
 
 
@@ -47,7 +47,7 @@ def test_stop_keeps_tail_grace_period() -> None:
     slept: list[float] = []
 
     def fake_sleep(seconds: float) -> None:
-        # Durante a cauda o flag continua ligado: blocos que chegam agora são aceitos.
+        # During the tail window the flag stays enabled: arriving blocks are accepted.
         slept.append(seconds)
         sd.streams[0].emit(8)
 
@@ -74,7 +74,7 @@ def test_stop_tail_grace_real_time() -> None:
 
 def test_queue_unbounded_no_drops() -> None:
     sd = FakeSoundDevice(np.ones(512 * 2000, np.float32), pending_on_stop=1)
-    out: queue.Queue[np.ndarray] = queue.Queue()  # ilimitada: consumidor parado não perde nada
+    out: queue.Queue[np.ndarray] = queue.Queue()  # Unbounded: stalled consumer loses nothing.
     capture = SoundDeviceCapture(sd_module=sd, sleep=lambda _s: None)
     capture.start(out.put_nowait)
     sd.streams[0].emit(1999)

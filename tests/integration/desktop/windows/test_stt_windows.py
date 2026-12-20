@@ -23,7 +23,7 @@ def test_windows_dll_dirs_added(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
     def spy(path: str) -> Any:
         added.append(path)
-        return real(path)  # chamada real do Windows: a pasta precisa existir
+        return real(path)  # Real Windows call: the directory must exist.
 
     monkeypatch.setattr(os, "add_dll_directory", spy)
     env = {"PATH": os.environ.get("PATH", "")}

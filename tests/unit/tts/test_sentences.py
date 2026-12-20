@@ -46,8 +46,8 @@ def test_split_cases(text: str, expected: list[str]) -> None:
 
 def test_streaming_waits_for_lookahead() -> None:
     splitter = SentenceSplitter()
-    assert splitter.feed("A versão é 3.") == []  # pode ser "3.5"
-    assert splitter.feed("5 agora. ") == []  # espaço sem a próxima letra: ainda espera
+    assert splitter.feed("A versão é 3.") == []  # Could still be "3.5".
+    assert splitter.feed("5 agora. ") == []  # Space without next letter: keep waiting.
     assert splitter.feed("Pronto") == ["A versão é 3.5 agora."]
     assert splitter.feed(". Fim.") == ["Pronto."]
     assert splitter.flush() == ["Fim."]
@@ -63,7 +63,7 @@ def test_token_by_token_equals_whole_text() -> None:
 
 def test_long_sentence_is_cut_at_soft_break() -> None:
     clause = "o serviço consulta o banco e devolve a resposta ao cliente"
-    text = ", ".join([clause] * 8)  # ~470 caracteres sem ponto
+    text = ", ".join([clause] * 8)  # ~470 chars with no period.
     parts = split_sentences(text)
     assert len(parts) >= 2
     assert all(len(p) <= 240 for p in parts)

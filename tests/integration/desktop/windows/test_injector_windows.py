@@ -30,7 +30,7 @@ def test_sendinput_sequence_ctrl_v() -> None:
 
     fake = FakeWin32()
     SendInputPaste(user32=fake).send("ctrl+v")
-    assert len(fake.send_input_calls) == 1  # um único SendInput
+    assert len(fake.send_input_calls) == 1  # Single SendInput call.
     count, events, size = fake.send_input_calls[0]
     assert count == 4
     assert events == [(VK_CONTROL, DOWN), (VK_V, DOWN), (VK_V, UP), (VK_CONTROL, UP)]
@@ -48,7 +48,7 @@ def test_sendinput_blocked_is_reported() -> None:
 
 def test_releases_held_modifiers_first() -> None:
 
-    fake = FakeWin32(held_keys=[VK_SHIFT, VK_MENU])  # o usuário ainda segura Ctrl+Shift+Alt
+    fake = FakeWin32(held_keys=[VK_SHIFT, VK_MENU])  # User is still holding Ctrl+Shift+Alt.
     SendInputPaste(user32=fake).send("ctrl+v")
     assert len(fake.send_input_calls) == 2
     _n, release, _s = fake.send_input_calls[0]
@@ -72,11 +72,11 @@ def test_elevated_target_falls_back_to_clipboard() -> None:
         False,
         "elevated_target",
     )
-    assert fake.send_input_calls == []  # nada de SendInput (falharia em silêncio)
-    assert clipboard.text == "text"  # o texto fica para colar manualmente
+    assert fake.send_input_calls == []  # No SendInput (would fail silently).
+    assert clipboard.text == "text"  # Text remains available for manual paste.
     assert "administrator" in notes[0][1]
 
-    # se nós também estamos elevados, o UIPI não bloqueia: cola normalmente
+    # When our own process is elevated too, UIPI does not block pasting.
     paste = SendInputPaste(user32=fake, self_elevated=True, target_elevated=lambda: True)
     assert (
         Injector(FakeClipboard(), paste, notifier, options=InjectorOptions(sleep=lambda s: None))

@@ -66,7 +66,7 @@ def test_x11_uses_xdotool() -> None:
     assert result == InjectResult("xdotool", True)
     assert runner.pastes() == ["xdotool key --clearmodifiers ctrl+v"]
     assert backends.hotkeys.name == "pynput"
-    # escrita no clipboard pelo xclip (sessão X11), antes de colar
+    # Clipboard write via xclip (X11 session) before pasting.
     assert ["xclip", "-selection", "clipboard"] in runner.calls
 
 
@@ -83,7 +83,7 @@ def test_wayland_gnome_uses_ydotool_when_socket_present(tmp_path: Any) -> None:
     runner = ClipboardRunner(available=["wl-copy", "wl-paste", "ydotool", "xdotool"])
     env = {"YDOTOOL_SOCKET": str(sock)}
     _b, no_socket = inject(GNOME_WAYLAND, runner, env=env)
-    assert no_socket.method == "clipboard_only" and not no_socket.pasted  # sem ydotoold
+    assert no_socket.method == "clipboard_only" and not no_socket.pasted  # No ydotoold.
 
     sock.write_text("")
     runner = ClipboardRunner(available=["wl-copy", "wl-paste", "ydotool", "xdotool"])
@@ -91,7 +91,7 @@ def test_wayland_gnome_uses_ydotool_when_socket_present(tmp_path: Any) -> None:
     assert result == InjectResult("ydotool", True)
     assert runner.pastes() == ["ydotool key 29:1 47:1 47:0 29:0"]
     assert backends.hotkeys.name == "external"
-    assert ["wl-copy"] in runner.calls  # Wayland: wl-copy antes do xclip (G15)
+    assert ["wl-copy"] in runner.calls  # Wayland: wl-copy before xclip (G15).
 
 
 def test_wayland_wlroots_uses_wtype() -> None:
@@ -107,7 +107,7 @@ def test_fallback_clipboard_only_when_no_tool() -> None:
     _b, result = inject(HYPRLAND, runner, env={})
     assert result == InjectResult("clipboard_only", False, "no_paste_backend")
     assert runner.clipboard == "run pytest"  # o texto ficou no clipboard
-    assert any(c[0] == "notify-send" for c in runner.calls)  # e o usuário foi avisado
+    assert any(c[0] == "notify-send" for c in runner.calls)  # User was notified.
 
 
 def test_output_mode_clipboard_only() -> None:
@@ -115,7 +115,7 @@ def test_output_mode_clipboard_only() -> None:
     _b, result = inject(X11, runner, fast_cfg(mode="clipboard"))
     assert result == InjectResult("clipboard_only", False)
     assert runner.pastes() == []
-    assert runner.clipboard == "run pytest"  # copia e não restaura
+    assert runner.clipboard == "run pytest"  # Copies without restoring.
 
     runner = ClipboardRunner(available=["xclip", "xdotool"])
     _b, none = inject(X11, runner, fast_cfg(mode="none"))
@@ -186,7 +186,7 @@ def test_hides_popup_before_paste() -> None:
         ),
     )
     assert injector.inject("text").pasted
-    assert order[:3] == ["hide", "sleep 0.12", "paste"]  # esconde, espera, cola
+    assert order[:3] == ["hide", "sleep 0.12", "paste"]  # Hide, settle, paste.
     assert clipboard.writes == ["text", "before"]
 
     order.clear()
@@ -197,7 +197,7 @@ def test_hides_popup_before_paste() -> None:
         options=InjectorOptions(popup=FakePopup(False, order), sleep=lambda s: None),
     )
     unfocused.inject("x")
-    assert order == ["paste"]  # sem foco no popup: não esconde nem espera
+    assert order == ["paste"]  # Popup unfocused: neither hide nor wait.
 
 
 def test_does_not_restore_if_user_changed_clipboard() -> None:

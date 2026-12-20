@@ -85,13 +85,13 @@ def test_incremental_search_is_debounced(setup) -> None:  # type: ignore[no-unty
     browser, sched, rendered, *_ = setup
     for text in ("p", "po", "pod"):
         browser.on_query_changed(text)
-    assert rendered == [] and len(sched.jobs) == 1  # só a última digitação fica agendada
+    assert rendered == [] and len(sched.jobs) == 1  # Only the latest keystroke stays scheduled.
     assert sched.cancelled == 2 and next(iter(sched.jobs.values()))[0] == DEBOUNCE_MS == 250
     sched.fire()
     assert [e.text for e in rendered[-1]] == ["what is a pod"]
     browser.on_query_changed("")
     sched.fire()
-    assert len(rendered[-1]) == 50  # busca vazia volta à lista recente
+    assert len(rendered[-1]) == 50  # Empty search returns to the recent list.
 
 
 def test_copy_text_and_answer(setup) -> None:  # type: ignore[no-untyped-def]
@@ -102,7 +102,7 @@ def test_copy_text_and_answer(setup) -> None:  # type: ignore[no-untyped-def]
     assert copied == ["what is a pod", "Smallest unit in Kubernetes."]
     assert status[-1] == "✓ Copied"
     dictation = store.recent(1, "dictation")[0]
-    assert not browser.copy(dictation, answer=True)  # ditado não tem resposta
+    assert not browser.copy(dictation, answer=True)  # Dictation entries have no answer.
 
 
 def test_delete_refreshes(setup) -> None:  # type: ignore[no-untyped-def]
@@ -111,7 +111,7 @@ def test_delete_refreshes(setup) -> None:  # type: ignore[no-untyped-def]
     assert entry is not None and browser.delete(entry)
     assert store.get(entry.id or 0) is None
     assert all(e.id != entry.id for e in rendered[-1]) and status[-1] == "Entry deleted"
-    assert not browser.delete(entry)  # já removida
+    assert not browser.delete(entry)  # Already removed.
 
 
 def test_search_error_shows_status(setup) -> None:  # type: ignore[no-untyped-def]

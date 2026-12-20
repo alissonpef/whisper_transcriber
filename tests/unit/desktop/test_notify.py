@@ -24,10 +24,10 @@ def test_notifier_never_raises() -> None:
 
     notifiers = [
         LogNotifier(),
-        CallbackNotifier(),  # sem bandeja ligada
+        CallbackNotifier(),  # No tray attached.
         NotifySend(runner=boom, which=lambda _n: "/usr/bin/notify-send"),
         NotifySend(runner=timeout, which=lambda _n: "/usr/bin/notify-send"),
-        NotifySend(runner=boom, which=lambda _n: None),  # sem a ferramenta
+        NotifySend(runner=boom, which=lambda _n: None),  # Tool unavailable.
     ]
     failing = CallbackNotifier()
     failing.attach(lambda _t, _b: (_ for _ in ()).throw(RuntimeError("tray died")))
@@ -47,7 +47,7 @@ def test_notify_send_command_and_result() -> None:
 def test_callback_notifier_delivers_after_attach() -> None:
     received: list[tuple[str, str]] = []
     notifier = CallbackNotifier()
-    assert notifier.notify("a", "b") is False  # antes da bandeja: só log
+    assert notifier.notify("a", "b") is False  # Before tray attaches: log only.
     notifier.attach(lambda title, body: received.append((title, body)))
     assert notifier.notify("GPU unavailable", "CPU") is True
     assert received == [("GPU unavailable", "CPU")]

@@ -89,12 +89,12 @@ def test_real_whisper_tiny_on_ci_tiny() -> None:
 
     accuracy = term_accuracy(pairs)
     assert accuracy >= 0.6, (accuracy, pairs)
-    # silêncio e ruído não viram texto inventado (RF-08)
+    # Silence and noise must not produce hallucinated text (RF-08).
     assert silent == {"silence_quiet": "", "silence_noise": ""}
 
 
 def test_real_whisper_tiny_offline_opens_no_sockets(monkeypatch: pytest.MonkeyPatch) -> None:
-    # garante o modelo no cache (pode baixar) antes de ligar o bloqueio de rede
+    # Ensure the model is cached (may download) before enabling network blocking.
     FasterWhisperSTT(_tiny_cfg().stt, warmup=False).load()
 
     attempts: list[Any] = []
@@ -136,7 +136,7 @@ def test_piper_faber_synthesizes_ptbr() -> None:
     """Real ``pt_BR-faber-medium`` voice: intelligible PT-BR audio (round-trip via Whisper)."""
 
     voice = "pt_BR-faber-medium"
-    if not voice_installed(REAL_VOICES_DIR, voice):  # 1ª execução: baixa a voz (CC0, ~63 MB)
+    if not voice_installed(REAL_VOICES_DIR, voice):  # First run: download voice (CC0, ~63 MB).
         REAL_VOICES_DIR.mkdir(parents=True, exist_ok=True)
         subprocess.run(  # noqa: S603 (fixed piper-tts download command, no shell)
             download_command(voice, REAL_VOICES_DIR), check=True, timeout=600
@@ -155,8 +155,8 @@ def test_piper_faber_synthesizes_ptbr() -> None:
     seconds = len(pcm) / tts.sample_rate
     assert 1.5 <= seconds <= 8.0, seconds
     audio = pcm.astype(np.float32) / 32768.0
-    assert float(np.sqrt(np.mean(audio**2))) > 0.02  # não é silêncio
-    assert synth_s / seconds < 1.0, (load_s, synth_s, seconds)  # mais rápido que tempo real
+    assert float(np.sqrt(np.mean(audio**2))) > 0.02  # Non-silent output.
+    assert synth_s / seconds < 1.0, (load_s, synth_s, seconds)  # Faster than real time.
 
     cfg = _tiny_cfg()
     stt = FasterWhisperSTT(cfg.stt, os_name=cfg.os_name)
