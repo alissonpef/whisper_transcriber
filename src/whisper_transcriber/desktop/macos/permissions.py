@@ -27,9 +27,19 @@ _logger = logging.getLogger(__name__)
 def accessibility_trusted(*, listener: Any | None = None, quartz: Any | None = None) -> bool | None:
     """``True``/``False``; ``None`` = could not check.
 
-    Uses ``pynput`` (``IS_TRUSTED``, which already calls ``AXIsProcessTrusted``) and, if
-    missing, ``AXIsProcessTrusted`` directly via ``Quartz``/ApplicationServices.
+    Checks ``AXIsProcessTrusted`` via ``Quartz`` first (avoids importing ``pynput`` during
+    backend discovery) and falls back to ``pynput`` (``IS_TRUSTED``) when unavailable.
     """
+    if listener is None:
+        try:
+            q = quartz if quartz is not None else importlib.import_module("Quartz")
+            return bool(q.AXIsProcessTrusted())
+        except Exception as exc:  # Keep macOS accessibility probe failures inside this boundary.
+            _logger.debug(
+                "Macos accessibility probe failed (%s)",
+                type(exc).__name__,
+                exc_info=redacted_exception(exc),
+            )
     try:
         if listener is None:
             listener = importlib.import_module("pynput.keyboard").Listener
@@ -42,7 +52,6 @@ def accessibility_trusted(*, listener: Any | None = None, quartz: Any | None = N
             type(exc).__name__,
             exc_info=redacted_exception(exc),
         )
-        pass
     try:
         if quartz is None:
             quartz = importlib.import_module("Quartz")
