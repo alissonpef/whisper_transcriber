@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable, Sequence
-from functools import partial
 from tkinter import ttk
 from typing import Any
 
@@ -21,33 +20,33 @@ from whisper_transcriber.ui.settings_model import (
     SettingsValues,
     validate_hotkeys,
 )
+from whisper_transcriber.ui.settings_widgets import (
+    ASK_BACKENDS,
+    DEVICES,
+    HOTKEY_LABELS,
+    MIC_DEFAULT,
+    OUTPUTS,
+    SaveHandler,
+    build_hotkey_rows,
+    key_for,
+    label_for,
+    make_combo,
+    make_hint,
+    make_row,
+    make_section,
+    render_quota_rows,
+)
 from whisper_transcriber.ui.theme import Theme, apply_ttk_theme
 
-HOTKEY_LABELS = (
-    ("dictate", "Dictate"),
-    ("ask", "Ask"),
-    ("ask_clipboard", "Ask + clipboard"),
-    ("cancel", "Cancel (optional)"),
-)
-DEVICES = (("auto", "Auto"), ("cuda", "GPU (CUDA)"), ("cpu", "CPU"))
-ASK_BACKENDS = (
-    ("auto", "Auto (Gemini if allowed, otherwise local)"),
-    ("local", "Local only"),
-    ("gemini", "Gemini only (cloud)"),
-)
-MIC_DEFAULT = "System default"
-OUTPUTS = (("paste", "Paste into focused app"), ("clipboard", "Copy only"), ("none", "None"))
-
-# on_save(values, restart) returns an error message or None on success.
-SaveHandler = Callable[[SettingsValues, bool], "str | None"]
-
-
-def _label_for(options: Sequence[tuple[str, str]], value: str) -> str:
-    return next((label for key, label in options if key == value), options[0][1])
-
-
-def _key_for(options: Sequence[tuple[str, str]], label: str) -> str:
-    return next((key for key, text in options if text == label), options[0][0])
+__all__ = [
+    "ASK_BACKENDS",
+    "DEVICES",
+    "HOTKEY_LABELS",
+    "MIC_DEFAULT",
+    "OUTPUTS",
+    "SaveHandler",
+    "SettingsWindow",
+]
 
 
 class SettingsWindow:
@@ -100,12 +99,9 @@ class SettingsWindow:
             ("Cancel", self.close, "ghost"),
         )
         for text, command, variant in actions:
-            ActionButton(
-                footer,
-                text=text,
-                command=command,
-                variant=variant,
-            ).pack(side=tk.LEFT, padx=(16, 0), pady=12)
+            ActionButton(footer, text=text, command=command, variant=variant).pack(
+                side=tk.LEFT, padx=(16, 0), pady=12
+            )
 
         self.message = tk.Label(
             self.win,
@@ -147,20 +143,22 @@ class SettingsWindow:
         self._build_sections(body, current_choice_id)
 
     def _build_sections(self, body: tk.Frame, current_choice_id: str) -> None:
-        self._section(body, "Transcription (Whisper)", first=True)
+        make_section(body, "Transcription (Whisper)", first=True)
         self._build_stt(body)
-        self._section(body, "Microphone")
+        make_section(body, "Microphone")
         self._build_mic(body)
-        self._section(body, "Rewrite")
+        make_section(body, "Rewrite")
         self._build_rewrite(body, current_choice_id)
-        self._section(body, "Ask")
+        make_section(body, "Ask")
         self._build_ask(body)
-        self._section(body, "Quotas & keys (Gemini)")
+        make_section(body, "Quotas & keys (Gemini)")
         self._build_quota(body)
-        self._section(body, "Dictation output")
+        make_section(body, "Dictation output")
         self._build_output(body)
-        self._section(body, "Hotkeys")
-        self._build_hotkeys(body)
+        make_section(body, "Hotkeys")
+        self._hotkey_vars, self._hotkey_entries, self._hotkey_buttons = build_hotkey_rows(
+            body, self._values.hotkeys, self._start_capture
+        )
 
     def _on_wheel(self, event: Any) -> None:
         if event.delta:
@@ -175,72 +173,19 @@ class SettingsWindow:
         self.closed = True
         self.win.destroy()
 
-    def _section(self, parent: tk.Misc, title: str, *, first: bool = False) -> None:
-        tk.Label(
-            parent,
-            text=title,
-            bg=Theme.BG_PRIMARY,
-            fg=Theme.TEXT_PRIMARY,
-            font=Theme.FONT_SECTION,
-            anchor="w",
-        ).pack(fill=tk.X, pady=(4 if first else 18, 5))
-        tk.Frame(parent, bg=Theme.BORDER, height=1).pack(fill=tk.X, pady=(0, 8))
-
-    def _grid_group(self, parent: tk.Misc) -> tk.Frame:
-        group = tk.Frame(parent, bg=Theme.BG_PRIMARY)
-        group.pack(fill=tk.X)
-        group.columnconfigure(0, minsize=168)
-        group.columnconfigure(1, weight=1)
-        return group
-
-    def _row(self, parent: tk.Misc, label: str) -> tk.Frame:
-        row = tk.Frame(parent, bg=Theme.BG_PRIMARY)
-        row.pack(fill=tk.X, pady=3)
-        row.columnconfigure(0, minsize=168)
-        row.columnconfigure(1, weight=1)
-        tk.Label(
-            row,
-            text=label,
-            anchor="w",
-            bg=Theme.BG_PRIMARY,
-            fg=Theme.TEXT_SECONDARY,
-            font=Theme.FONT_LABEL,
-        ).grid(row=0, column=0, sticky="w", padx=(0, 12))
-        return row
-
-    def _hint(self, parent: tk.Misc) -> tk.Label:
-        hint = tk.Label(
-            parent,
-            text="",
-            bg=Theme.BG_PRIMARY,
-            fg=Theme.TEXT_MUTED,
-            font=Theme.FONT_CAPTION,
-            wraplength=430,
-            justify=tk.LEFT,
-            anchor="w",
-        )
-        hint.pack(fill=tk.X, padx=(168, 8), pady=(2, 6))
-        return hint
-
-    def _combo(self, row: tk.Frame, values: Sequence[str], current: str) -> ttk.Combobox:
-        combo = ttk.Combobox(row, values=list(values), state="readonly", font=Theme.FONT_LABEL)
-        combo.set(current)
-        combo.grid(row=0, column=1, sticky="ew")
-        return combo
-
     def _build_stt(self, parent: tk.Misc) -> None:
         names = [f"{m.name}  (downloaded)" if m.cached else m.name for m in self._stt]
         current = next(
             (n for n, m in zip(names, self._stt, strict=True) if m.name == self._values.stt_model),
             self._values.stt_model,
         )
-        self.stt_combo = self._combo(self._row(parent, "Model"), names, current)
-        self.stt_hint = self._hint(parent)
+        self.stt_combo = make_combo(make_row(parent, "Model"), names, current)
+        self.stt_hint = make_hint(parent)
         self.stt_combo.bind("<<ComboboxSelected>>", lambda _e: self._show_stt_hint())
-        self.device_combo = self._combo(
-            self._row(parent, "Device"),
+        self.device_combo = make_combo(
+            make_row(parent, "Device"),
             [label for _, label in DEVICES],
-            _label_for(DEVICES, self._values.stt_device),
+            label_for(DEVICES, self._values.stt_device),
         )
         self._show_stt_hint()
 
@@ -257,10 +202,10 @@ class SettingsWindow:
     def _build_rewrite(self, parent: tk.Misc, current_id: str) -> None:
         labels = [self._llm_label(c) for c in self._llm]
         index = next((i for i, c in enumerate(self._llm) if c.id == current_id), -1)
-        self.rewrite_combo = self._combo(
-            self._row(parent, "Model"), labels, labels[index] if index >= 0 else ""
+        self.rewrite_combo = make_combo(
+            make_row(parent, "Model"), labels, labels[index] if index >= 0 else ""
         )
-        self.rewrite_hint = self._hint(parent)
+        self.rewrite_hint = make_hint(parent)
         self.rewrite_combo.bind("<<ComboboxSelected>>", lambda _e: self._show_rewrite_hint())
         self._show_rewrite_hint()
 
@@ -281,13 +226,13 @@ class SettingsWindow:
         self.rewrite_hint.config(text=f"{choice.description}{extra}")
 
     def _build_ask(self, parent: tk.Misc) -> None:
-        self.ask_combo = self._combo(
-            self._row(parent, "Model / backend"),
+        self.ask_combo = make_combo(
+            make_row(parent, "Model / backend"),
             [label for _, label in ASK_BACKENDS],
-            _label_for(ASK_BACKENDS, self._values.ask_backend),
+            label_for(ASK_BACKENDS, self._values.ask_backend),
         )
         self.speak_var = tk.BooleanVar(value=self._values.ask_speak)
-        row = self._row(parent, "Voice response")
+        row = make_row(parent, "Voice response")
         tk.Checkbutton(
             row,
             text="Speak the answer aloud",
@@ -302,13 +247,13 @@ class SettingsWindow:
             font=Theme.FONT_LABEL,
             cursor="hand2",
         ).grid(row=0, column=1, sticky="w")
-        self._hint(parent).config(
+        make_hint(parent).config(
             text="Ask mode uses the same model configured under Rewrite after restart."
         )
 
     def _build_quota(self, parent: tk.Misc) -> None:
         self.auto_rotate_var = tk.BooleanVar(value=self._values.gemini_auto_rotate)
-        row = self._row(parent, "Auto-rotate")
+        row = make_row(parent, "Auto-rotate")
         tk.Checkbutton(
             row,
             text="Automatically switch models and keys when a limit is reached",
@@ -328,7 +273,7 @@ class SettingsWindow:
         key_text = (
             ", ".join(keys) if keys else "No keys detected (set GEMINI_API_KEY or GEMINI_API_KEYS)"
         )
-        key_row = self._row(parent, f"Keys ({len(keys)})")
+        key_row = make_row(parent, f"Keys ({len(keys)})")
         tk.Label(
             key_row,
             text=key_text,
@@ -367,58 +312,8 @@ class SettingsWindow:
                 ).pack(side=tk.RIGHT)
 
     def _render_quota_rows(self, summaries: Sequence[Any]) -> None:
-        if self._quota_rows_frame is None:
-            return
-        for child in self._quota_rows_frame.winfo_children():
-            child.destroy()
-        self._quota_rows_frame.columnconfigure(0, weight=1)
-        self._quota_rows_frame.columnconfigure(1, minsize=100)
-        self._quota_rows_frame.columnconfigure(2, minsize=120)
-        self._quota_rows_frame.columnconfigure(3, minsize=120)
-
-        for idx, item in enumerate(summaries):
-            tk.Label(
-                self._quota_rows_frame,
-                text=item.display_name,
-                bg=Theme.BG_SECONDARY,
-                fg=Theme.TEXT_PRIMARY,
-                font=Theme.FONT_LABEL,
-                anchor="w",
-            ).grid(row=idx, column=0, sticky="w", pady=2)
-            tk.Label(
-                self._quota_rows_frame,
-                text=f"{item.rpm_used}/{item.rpm_limit} min",
-                bg=Theme.BG_SECONDARY,
-                fg=Theme.TEXT_MUTED,
-                font=Theme.FONT_MONO_SM,
-                anchor="e",
-            ).grid(row=idx, column=1, sticky="e", padx=8)
-            tk.Label(
-                self._quota_rows_frame,
-                text=f"{item.rpd_used}/{item.rpd_limit} day",
-                bg=Theme.BG_SECONDARY,
-                fg=Theme.TEXT_MUTED,
-                font=Theme.FONT_MONO_SM,
-                anchor="e",
-            ).grid(row=idx, column=2, sticky="e", padx=8)
-            status_color = (
-                Theme.COLOR_RECORDING
-                if item.exhausted_day
-                else (Theme.COLOR_PROCESSING if item.wait_s > 0 else Theme.TEXT_BADGE_ACCENT)
-            )
-            status_text = (
-                "exhausted today"
-                if item.exhausted_day
-                else (f"wait {item.wait_s}s" if item.wait_s > 0 else "available")
-            )
-            tk.Label(
-                self._quota_rows_frame,
-                text=status_text,
-                bg=Theme.BG_SECONDARY,
-                fg=status_color,
-                font=Theme.FONT_CAPTION,
-                anchor="e",
-            ).grid(row=idx, column=3, sticky="e")
+        if self._quota_rows_frame is not None:
+            render_quota_rows(self._quota_rows_frame, summaries)
 
     def _reset_quota(self, on_reset: Callable[[], None]) -> None:
         on_reset()
@@ -444,63 +339,18 @@ class SettingsWindow:
         names = [MIC_DEFAULT, *self._mics]
         if current and current not in self._mics:
             names.append(current)  # Configured but currently disconnected.
-        self.mic_combo = self._combo(
-            self._row(parent, "Audio input"), names, current or MIC_DEFAULT
-        )
+        self.mic_combo = make_combo(make_row(parent, "Audio input"), names, current or MIC_DEFAULT)
         hint = "Applies after restart."
         if not self._mics:
             hint = "No microphone detected right now · Applies after restart."
-        self._hint(parent).config(text=hint)
+        make_hint(parent).config(text=hint)
 
     def _build_output(self, parent: tk.Misc) -> None:
-        self.output_combo = self._combo(
-            self._row(parent, "When dictation finishes"),
+        self.output_combo = make_combo(
+            make_row(parent, "When dictation finishes"),
             [label for _, label in OUTPUTS],
-            _label_for(OUTPUTS, self._values.output_mode),
+            label_for(OUTPUTS, self._values.output_mode),
         )
-
-    def _build_hotkeys(self, parent: tk.Misc) -> None:
-        for key, label in HOTKEY_LABELS:
-            row = self._row(parent, label)
-            controls = tk.Frame(row, bg=Theme.BG_PRIMARY)
-            controls.grid(row=0, column=1, sticky="ew")
-            controls.columnconfigure(0, weight=1)
-
-            var = tk.StringVar(value=self._values.hotkeys.get(key, ""))
-            self._hotkey_vars[key] = var
-            entry = tk.Entry(
-                controls,
-                textvariable=var,
-                state="readonly",
-                readonlybackground=Theme.BG_INPUT,
-                fg=Theme.TEXT_PRIMARY,
-                relief=tk.FLAT,
-                bd=0,
-                highlightthickness=1,
-                highlightbackground=Theme.BORDER,
-                highlightcolor=Theme.ACCENT,
-                font=Theme.FONT_MONO,
-            )
-            entry.grid(row=0, column=0, sticky="ew", ipady=5)
-            self._hotkey_entries[key] = entry
-
-            button = ActionButton(
-                controls,
-                text="Change",
-                command=partial(self._start_capture, key),
-                variant="ghost",
-                size="sm",
-            )
-            button.grid(row=0, column=1, padx=(8, 0))
-            self._hotkey_buttons[key] = button
-            if key == "cancel":
-                ActionButton(
-                    controls,
-                    text="Clear",
-                    command=lambda: self._hotkey_vars["cancel"].set(""),
-                    variant="ghost",
-                    size="sm",
-                ).grid(row=0, column=2, padx=(6, 0))
 
     def _start_capture(self, key: str) -> None:
         self._end_capture()
@@ -542,11 +392,11 @@ class SettingsWindow:
         stt = self._selected_stt()
         return SettingsValues(
             stt_model=stt.name,
-            stt_device=_key_for(DEVICES, self.device_combo.get()),
+            stt_device=key_for(DEVICES, self.device_combo.get()),
             rewrite_choice=self.selected_rewrite(),
-            ask_backend=_key_for(ASK_BACKENDS, self.ask_combo.get()),
+            ask_backend=key_for(ASK_BACKENDS, self.ask_combo.get()),
             ask_speak=bool(self.speak_var.get()),
-            output_mode=_key_for(OUTPUTS, self.output_combo.get()),
+            output_mode=key_for(OUTPUTS, self.output_combo.get()),
             audio_device=(
                 "" if self.mic_combo.get() == MIC_DEFAULT else self.mic_combo.get().strip()
             ),
