@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-    [W] Desinstala o whisper_transcriber no Windows (autostart, processo e, se você quiser, dados).
+    [W] Uninstalls whisper_transcriber on Windows (autostart, process, and optionally user data).
 
 .DESCRIPTION
-    1. desliga o autostart (`wt autostart disable`: remove HKCU\...\Run\whisper-transcriber);
-    2. encerra o app em execução (só processos cujo executável está na .venv deste projeto);
-    3. pergunta, item a item, se remove: histórico, config.toml + glossário, vozes do Piper, logs
-       e os modelos Whisper do cache do Hugging Face.
-    Nada é removido sem confirmação, a não ser que você passe -Yes.
+    1. disables autostart (`wt autostart disable`: removes HKCU\...\Run\whisper-transcriber);
+    2. stops the running app (only processes whose executable is inside this project's .venv);
+    3. prompts item by item to remove history, config.toml + glossary, Piper voices, logs,
+       and Whisper models from the Hugging Face cache.
+    Nothing is removed without confirmation unless -Yes is passed.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
-    powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Yes   # remove tudo sem perguntar
+    powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Yes   # remove everything without prompting
 #>
 [CmdletBinding()]
 param(
@@ -47,7 +47,7 @@ function Remove-File {
     }
 }
 
-# Caminhos antes de desligar qualquer coisa (o app precisa existir para respondê-los).
+# Resolve paths before stopping anything (the app must still exist to report them).
 $paths = $null
 if (Get-Command uv -ErrorAction SilentlyContinue) {
     Push-Location $ProjectDir

@@ -1,10 +1,10 @@
-# hotwords.txt — UTF-8, um termo por linha. Ordem = prioridade (topo entra primeiro no orçamento de tokens).
-# Sintaxe:  Termo canônico [=> variante1 | variante2 | ...]
-# - "Termo canônico" vai para o parâmetro `hotwords` do faster-whisper (dica ao decoder).
-# - Variantes (opcionais) são substituídas pelo termo canônico APÓS o STT
-#   (case-insensitive, fronteira de palavra, acento-insensível).
-# - Linhas vazias e iniciadas com # são ignoradas. Máximo 300 linhas.
-# Copie para <config_dir>/hotwords.txt (veja `wt config path`) e edite à vontade.
+# hotwords.txt — UTF-8, one term per line. Order = priority (top entries consume the token budget first).
+# Syntax:  Canonical term [=> variant1 | variant2 | ...]
+# - "Canonical term" is passed to faster-whisper's `hotwords` parameter (decoder hint).
+# - Variants (optional) are replaced by the canonical term AFTER STT
+#   (case-insensitive, word-boundary, accent-insensitive).
+# - Blank lines and lines starting with # are ignored. Maximum 300 lines.
+# Copy to <config_dir>/hotwords.txt (see `wt config path`) and edit as needed.
 pytest => pai teste | pai test | pytaste | paitest
 Kubernetes => cubernetes | kubernets | cuber netes | kubernete
 PostgreSQL => postgres q l | póstgres | postgre sql

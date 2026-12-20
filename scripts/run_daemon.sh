@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Obsoleto (mantido por 1 versão): o listener de atalhos agora roda dentro de `wt run`.
-# Equivale a `wt run --tray`.
+# Deprecated (kept for one release): the hotkey listener now runs inside `wt run`.
+# Equivalent to `wt run --tray`.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

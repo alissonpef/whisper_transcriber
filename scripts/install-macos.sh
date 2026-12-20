@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# [M] Instalação no macOS 14+ (Apple Silicon). Não precisa de sudo nem de Homebrew:
-# o PortAudio vem dentro da wheel do sounddevice e o Piper embute o espeak-ng.
+# [M] Installer for macOS 14+ (Apple Silicon). Requires neither sudo nor Homebrew:
+# PortAudio is bundled in the sounddevice wheel and Piper bundles espeak-ng.
 #
 #   bash scripts/install-macos.sh                 # dictation and history
-#   WHISPER_MAC_EXTRAS="llm tts" bash scripts/install-macos.sh   # + Perguntar local (Metal) e voz
+#   WHISPER_MAC_EXTRAS="llm tts" bash scripts/install-macos.sh   # + local Ask (Metal) and voice
 #
-# Variáveis: WHISPER_MAC_EXTRAS (extras do pyproject, separados por espaço),
-#            WHISPER_SKIP_MODEL_DOWNLOAD=1 (não baixa o modelo Whisper agora).
+# Env vars: WHISPER_MAC_EXTRAS (space-separated pyproject extras),
+#           WHISPER_SKIP_MODEL_DOWNLOAD=1 (skip downloading the Whisper model now).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,8 +46,8 @@ sync_deps() {
   for extra in ${EXTRAS}; do
     args+=(--extra "${extra}")
   done
-  # LLM local com Metal: a wheel do llama-cpp-python é compilada com GGML_METAL (precisa das
-  # Xcode Command Line Tools: xcode-select --install).
+  # Local LLM with Metal: build the llama-cpp-python wheel with GGML_METAL
+  # (requires Xcode Command Line Tools: xcode-select --install).
   if [[ " ${EXTRAS} " == *" llm "* ]]; then
     (cd "${PROJECT_DIR}" && CMAKE_ARGS="-DGGML_METAL=on" uv sync "${args[@]}")
   else

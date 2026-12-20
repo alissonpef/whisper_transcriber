@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    [W] Instalação do whisper-transcriber no Windows 11 (usuário comum, sem UAC).
+    [W] Installs whisper-transcriber on Windows 11 (standard user, no UAC).
 
 .DESCRIPTION
-    1. confere o uv;
-    2. uv sync --locked --inexact (dependências do pyproject.toml + uv.lock; não remove extras já instalados);
-    3. opcional: -LlamaCuda instala a wheel CUDA 12.4 do llama-cpp-python (reescrita na GPU);
-    4. opcional: -SkipModel pula o download do modelo Whisper;
-    5. roda `wt doctor` (mostra backends, GPU, DLLs CUDA e atalho).
+    1. checks for uv;
+    2. uv sync --locked --inexact (dependencies from pyproject.toml + uv.lock; keeps installed extras);
+    3. optional: -LlamaCuda installs the CUDA 12.4 wheel for llama-cpp-python (GPU rewrite);
+    4. optional: -SkipModel skips downloading the Whisper model;
+    5. runs `wt doctor` (reports backends, GPU, CUDA DLLs, and hotkey).
 
-    O autostart (HKCU\...\Run) é opcional: `wt autostart enable` (e `disable`/`status`).
+    Autostart (HKCU\...\Run) is optional: `wt autostart enable` (and `disable`/`status`).
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\install.ps1
@@ -21,8 +21,8 @@ param(
     [switch]$SkipModel
 )
 
-# 'Continue': no PowerShell 5.1 o stderr de um executável nativo vira erro quando a saída é
-# redirecionada; o sucesso de cada passo é medido pelo $LASTEXITCODE.
+# 'Continue': in PowerShell 5.1, stderr from native executables becomes an error when output is
+# redirected; step success is checked via $LASTEXITCODE.
 $ErrorActionPreference = 'Continue'
 $ProjectDir = Split-Path -Parent $PSScriptRoot
 
@@ -62,7 +62,7 @@ download_model(model)
 print(f"Whisper model '{model}' ready")
 '@
         Write-Host '==> Whisper model' -ForegroundColor Cyan
-        # via stdin: o PowerShell 5.1 remove aspas duplas de argumentos de executáveis nativos
+        # Via stdin: PowerShell 5.1 strips double quotes from native executable arguments.
         $code | uv run python -
         if ($LASTEXITCODE -ne 0) {
             Write-Host 'Failed to download model now; the app will download it on first use.' -ForegroundColor Yellow

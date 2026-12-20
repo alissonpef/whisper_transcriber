@@ -72,7 +72,7 @@ remove_models() {
 }
 
 remove_user_data() {
-  # Caminhos reais do app (XDG): `wt config path --json`; o fallback é o padrão XDG.
+  # Actual app paths (XDG): `wt config path --json`; falls back to XDG defaults.
   local data_dir config_dir
   data_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/whisper-transcriber"
   config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/whisper-transcriber"
@@ -88,7 +88,7 @@ remove_user_data() {
 }
 
 remove_ydotoold() {
-  # Só mexe no serviço se o usuário o criou (unit de usuário chamada ydotoold).
+  # Only touch the service if the user created a ydotoold user unit.
   if command -v systemctl >/dev/null 2>&1 \
     && systemctl --user list-unit-files ydotoold.service >/dev/null 2>&1 \
     && systemctl --user list-unit-files ydotoold.service | grep -q ydotoold; then

@@ -12,7 +12,7 @@ ICON_PATH="${PROJECT_DIR}/src/whisper_transcriber/_data/icon.png"
 SEND_SIGNAL_SCRIPT="${SCRIPT_DIR}/send_signal.sh"
 AUTOSTART_SCRIPT="${SCRIPT_DIR}/autostart.sh"
 BIN_DIR="${HOME}/.local/bin"
-# ações com atalho no GNOME; cada uma vira ~/.local/bin/wt-<ação> → send_signal.sh <ação>
+# GNOME shortcut actions; each creates ~/.local/bin/wt-<action> -> send_signal.sh <action>.
 SHORTCUT_ACTIONS=(dictate ask ask-clipboard)
 
 is_flatpak_sandbox() {
@@ -130,8 +130,8 @@ install_system_packages() {
 }
 
 setup_venv_and_deps() {
-  # G9: dependências vêm do pyproject.toml + uv.lock.
-  # --inexact: não remove extras já instalados (ex.: wheel CUDA do llama-cpp-python).
+  # G9: dependencies come from pyproject.toml + uv.lock.
+  # --inexact: keep already-installed extras (e.g. CUDA wheel for llama-cpp-python).
   (cd "${PROJECT_DIR}" && uv sync --locked --inexact)
 }
 
@@ -147,7 +147,7 @@ from whisper_transcriber.config import load_config
 
 model = load_config().stt.model
 download_model(model)
-print(f"Modelo Whisper '{model}' pronto")
+print(f"Whisper model '{model}' ready")
 PY
   )
 }
@@ -178,7 +178,7 @@ create_autostart_entry() {
 Version=1.0
 Type=Application
 Name=Whisper Transcriber
-Comment=Ditado por voz local (wt run --tray)
+Comment=Local voice dictation (wt run --tray)
 Exec=${AUTOSTART_SCRIPT}
 Path=${PROJECT_DIR}
 Icon=${ICON_PATH}
@@ -202,7 +202,7 @@ configure_gnome_shortcut() {
     return 0
   fi
 
-  # Combos da config, um por linha na ordem de SHORTCUT_ACTIONS ("" = sem atalho).
+  # Configured combos, one per line in SHORTCUT_ACTIONS order ("" = disabled).
   local combos
   combos="$(cd "${PROJECT_DIR}" && uv run python -c '
 from whisper_transcriber.config import load_config
@@ -214,7 +214,7 @@ for combo in (keys.dictate, keys.ask, keys.ask_clipboard):
   local -a bindings
   mapfile -t bindings <<<"${combos}"
 
-  local -A names=([dictate]="ditar" [ask]="perguntar" [ask-clipboard]="perguntar com o clipboard")
+  local -A names=([dictate]="dictate" [ask]="ask" [ask-clipboard]="ask with clipboard")
   local i action path binding current updated
   for i in "${!SHORTCUT_ACTIONS[@]}"; do
     action="${SHORTCUT_ACTIONS[$i]}"
@@ -242,7 +242,7 @@ for combo in (keys.dictate, keys.ask, keys.ask_clipboard):
 }
 
 start_app_now() {
-  # Os logs vão para o user_log_dir (`wt logs --path`); a 2ª instância só repassa `show`.
+  # Logs go to user_log_dir (`wt logs --path`); a second instance forwards `show`.
   nohup "${WT}" run --tray >/dev/null 2>&1 &
 }
 
