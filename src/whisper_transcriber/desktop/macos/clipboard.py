@@ -12,7 +12,7 @@ import subprocess
 import sys
 from typing import Any
 
-from whisper_transcriber.desktop.linux._run import Runner, default_runner
+from whisper_transcriber.desktop._run import Runner, default_runner
 from whisper_transcriber.logging_setup import get_logger, redacted_exception
 
 log = get_logger("desktop.macos.clipboard")

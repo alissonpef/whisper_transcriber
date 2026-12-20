@@ -73,7 +73,7 @@ def select_backends(  # noqa: PLR0913 (explicit platform DI hooks)
     else:
         selection = _macos(cfg, info, runner=runner, mac=mac)
 
-    combo = cfg.effective_paste_combo
+    combo = cfg.effective_paste_combo_for(info.os)
     injector = Injector(
         selection.clipboard,
         selection.paste,
@@ -159,7 +159,7 @@ def _linux(
     combo_resolver = None
     if paste is not None and paste.name == "xdotool" and info.session == "x11":
         combo_resolver = terminal_combo_resolver(
-            cfg.effective_paste_combo,
+            cfg.effective_paste_combo_for(info.os),
             cfg.output.terminal_paste_combo,
             cfg.output.terminal_classes,
             runner=runner,

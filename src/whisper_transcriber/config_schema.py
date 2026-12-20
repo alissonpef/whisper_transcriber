@@ -278,9 +278,12 @@ class Config:
 
     @property
     def effective_paste_combo(self) -> str:
+        return self.effective_paste_combo_for(self.os_name)
+
+    def effective_paste_combo_for(self, os_name: str) -> str:
         if self.output.paste_combo != "auto":
             return self.output.paste_combo
-        return "cmd+v" if self.os_name == "macos" else "ctrl+v"
+        return "cmd+v" if os_name == "macos" else "ctrl+v"
 
     def as_dict(self) -> dict[str, Any]:
         data = dataclasses.asdict(self)

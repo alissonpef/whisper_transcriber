@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -47,7 +48,7 @@ ALL_TOOLS = {"xclip", "wl-copy", "wl-paste", "xdotool", "wtype", "ydotool", "not
             "registerhotkey",
             "Win32Clipboard",
         ),
-        # Without Quartz on this host, CGEvent is unavailable and falls back to osascript.
+        # On hosts with Quartz installed (macOS), CGEvent is preferred over osascript.
         (PlatformInfo("macos", "arm64", "quartz"), "osascript", "pynput", "NSPasteboardClipboard"),
     ],
 )
@@ -65,8 +66,13 @@ def test_selects_backends_per_platform(
         env={"YDOTOOL_SOCKET": str(sock)},
         win32={"user32": FakeWin32(), "kernel32": FakeWin32()},
     )
+    expected_paste = (
+        "cgevent"
+        if info.os == "macos" and importlib.util.find_spec("Quartz") is not None
+        else paste
+    )
     assert backends.info == info
-    assert backends.injector.method == paste
+    assert backends.injector.method == expected_paste
     assert backends.hotkeys.name == hotkeys
     assert type(backends.clipboard).__name__ == clipboard
     assert backends.notes

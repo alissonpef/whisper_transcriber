@@ -11,9 +11,9 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from whisper_transcriber.desktop._run import Runner, Which, default_runner, default_which
 from whisper_transcriber.desktop.base import PasteError
 from whisper_transcriber.desktop.hotkey_spec import MODIFIER_ORDER, parse_hotkey
-from whisper_transcriber.desktop.linux._run import Runner, Which, default_runner, default_which
 
 # Linux key codes (input-event-codes.h) used by ydotool.
 _EVDEV = {

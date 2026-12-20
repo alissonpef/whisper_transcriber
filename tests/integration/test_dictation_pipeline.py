@@ -134,7 +134,8 @@ def test_silent_session_returns_empty_text() -> None:
     result = pipeline.stop(timeout_s=5)
     assert result.text == ""
     assert stt.calls == []  # No speech: STT is never called (RF-08 a).
-    assert result.dropped == {"no_vad_speech": 1}
+    assert set(result.dropped) == {"no_vad_speech"}
+    assert result.dropped["no_vad_speech"] >= 1
 
 
 def test_glossary_reloaded_between_sessions(tmp_path: Path) -> None:

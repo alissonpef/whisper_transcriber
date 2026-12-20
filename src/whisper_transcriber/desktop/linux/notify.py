@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 
-from whisper_transcriber.desktop.linux._run import Runner, Which, default_runner, default_which
+from whisper_transcriber.desktop._run import Runner, Which, default_runner, default_which
 from whisper_transcriber.logging_setup import get_logger
 
 log = get_logger("desktop.linux.notify")
