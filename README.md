@@ -295,18 +295,12 @@ uv run poe bench --help
 ├── scripts/                   # Scripts de instalação e execução por SO
 ├── docs/                      # Arquitetura, ADRs e guias de configuração/modelos
 │   └── guides/images/         # Capturas de tela e slideshow GIF da demonstração
-├── AGENTS.md                  # Regras e contexto do repositório para agentes de IA
-├── CLAUDE.md                  # Referência a AGENTS.md para Claude Code
 ├── .env.example               # Exemplo de variáveis de ambiente
 ├── SECURITY.md                # Política de reporte de segurança
+├── THIRD_PARTY_LICENSES.md    # Licenças de dependências copyleft de terceiros
 ├── LICENSE                    # Licença MIT
 └── README.md                  # Documentação do projeto
 ```
-
-### Configuração de Agentes (Antigravity & Claude Code)
-
-- **Antigravity (AGY):** descobre `AGENTS.md` automaticamente.
-- **Claude Code:** lê `CLAUDE.md` (`@AGENTS.md`) automaticamente.
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
