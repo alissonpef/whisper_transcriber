@@ -1,5 +1,9 @@
 <a id="readme-top"></a>
 
+<p align="right">
+  <strong>English</strong> &middot; <a href="README.pt-BR.md">Português (BR)</a>
+</p>
+
 <!-- PROJECT SHIELDS -->
 <div align="center">
 
@@ -18,97 +22,97 @@
   <h1>Whisper Transcriber</h1>
 
   <p>
-    <strong>Ditado por voz e assistente local-first para Linux, Windows e macOS — transcreve fala com Whisper, responde perguntas com LLM local (ou Gemini opcional) e fala com Piper TTS, com glossário para PT-BR e termos técnicos.</strong>
+    <strong>Local-first voice dictation and assistant for Linux, Windows, and macOS — transcribes speech with Whisper, answers questions with a local LLM (or optional Gemini), and speaks with Piper TTS, with a glossary for Brazilian Portuguese and technical terms.</strong>
   </p>
 
   <p>
-    <a href="#sobre-o-projeto">Sobre</a>
+    <a href="#about-the-project">About</a>
     &middot;
-    <a href="#demonstracao">Demonstração</a>
+    <a href="#demo">Demo</a>
     &middot;
-    <a href="#tecnologias">Tecnologias</a>
+    <a href="#tech-stack">Tech Stack</a>
     &middot;
-    <a href="#como-comecar">Como Começar</a>
+    <a href="#getting-started">Getting Started</a>
     &middot;
-    <a href="#uso">Uso</a>
+    <a href="#usage">Usage</a>
     &middot;
-    <a href="#estrutura-do-projeto">Estrutura</a>
+    <a href="#project-structure">Structure</a>
   </p>
 
   <br />
 
-  <!-- SLIDESHOW DE DEMONSTRAÇÃO -->
+  <!-- DEMO SLIDESHOW -->
   <p>
-    <img src="docs/guides/images/demo-slideshow.gif" alt="Slideshow demonstrando o Whisper Transcriber em funcionamento: ditado, modo Ask, reescrita, histórico SQLite e configurações" width="820" />
+    <img src="docs/guides/images/demo-slideshow.gif" alt="Slideshow showing Whisper Transcriber in action: dictation, Ask mode, rewrite, SQLite history, and settings" width="820" />
   </p>
   <p>
-    <sub>Ditado em tempo real &middot; Modo Ask (LLM local / Gemini) &middot; Reescrita com Undo &middot; Histórico SQLite (FTS5) &middot; Configurações unificadas</sub>
+    <sub>Real-time dictation &middot; Ask mode (local LLM / Gemini) &middot; Rewrite with Undo &middot; SQLite history (FTS5) &middot; Unified settings</sub>
   </p>
 </div>
 
 <!-- TABLE OF CONTENTS -->
 <details>
-  <summary><strong>Sumário</strong></summary>
+  <summary><strong>Table of Contents</strong></summary>
   <ol>
     <li>
-      <a href="#sobre-o-projeto">Sobre o Projeto</a>
+      <a href="#about-the-project">About the Project</a>
       <ul>
-        <li><a href="#demonstracao">Demonstração das Funcionalidades</a></li>
-        <li><a href="#tecnologias">Tecnologias</a></li>
+        <li><a href="#demo">Feature Demo</a></li>
+        <li><a href="#tech-stack">Tech Stack</a></li>
       </ul>
     </li>
     <li>
-      <a href="#como-comecar">Como Começar</a>
+      <a href="#getting-started">Getting Started</a>
       <ul>
-        <li><a href="#pre-requisitos">Pré-requisitos</a></li>
-        <li><a href="#instalacao">Instalação</a></li>
-        <li><a href="#variaveis-de-ambiente">Variáveis de Ambiente</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#environment-variables">Environment Variables</a></li>
       </ul>
     </li>
-    <li><a href="#uso">Uso</a></li>
-    <li><a href="#configuracao-e-privacidade">Configuração e Privacidade</a></li>
-    <li><a href="#desenvolvimento">Desenvolvimento</a></li>
-    <li><a href="#estrutura-do-projeto">Estrutura do Projeto</a></li>
-    <li><a href="#contribuindo">Contribuindo</a></li>
-    <li><a href="#licenca">Licença</a></li>
-    <li><a href="#contato">Contato</a></li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#configuration-and-privacy">Configuration and Privacy</a></li>
+    <li><a href="#development">Development</a></li>
+    <li><a href="#project-structure">Project Structure</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
   </ol>
 </details>
 
 ---
 
-## Sobre o Projeto
+## About the Project
 
-O **Whisper Transcriber** transforma fala em texto diretamente na aplicação em foco e responde perguntas faladas com execução **local-first**. A transcrição roda localmente via `faster-whisper` (CTranslate2) com pós-processamento por glossário (`hotwords.txt`) voltado para português brasileiro e vocabulário técnico. As perguntas (**modo Ask**) e reescritas usam um modelo local em GGUF (`Qwen3.5-2B` via `llama-cpp-python` por padrão) ou, opcionalmente, o Gemini como alternativa em nuvem — podendo falar a resposta em voz alta através do **Piper TTS**.
+**Whisper Transcriber** turns speech into text directly inside the focused application and answers spoken questions with a **local-first** workflow. Transcription runs locally via `faster-whisper` (CTranslate2) with glossary post-processing (`hotwords.txt`) tuned for Brazilian Portuguese and technical vocabulary. Spoken questions (**Ask mode**) and rewrites run on a local GGUF model (`Qwen3.5-2B` via `llama-cpp-python` by default) or optionally fall back to Gemini in the cloud — and can speak answers aloud through **Piper TTS**.
 
-Por baixo dos panos, o `runtime.py` atua como raiz de composição: lê configurações tipadas em TOML, seleciona os adaptadores específicos de cada sistema operacional (clipboard, injeção de texto, atalhos globais, notificações, autostart e IPC autenticado por Unix socket ou Windows named pipe) e coordena o controlador de sessões com cancelamento seguro e interface Tkinter fora da thread de rede. O histórico é salvo localmente em **SQLite** com busca **FTS5** (ou fallback `LIKE` sem acentuação) e modo anônimo por sessão.
+Under the hood, `runtime.py` serves as the composition root: it loads typed TOML configuration, selects the OS-specific adapters (clipboard, text injection, global hotkeys, notifications, autostart, and authenticated IPC over Unix sockets or Windows named pipes), and coordinates the session controller with safe cancellation and a Tkinter UI kept off the networking thread. History is stored locally in **SQLite** with **FTS5** search (or an accent-insensitive `LIKE` fallback) and per-session Incognito mode.
 
-<a id="demonstracao"></a>
+<a id="demo"></a>
 
-### Demonstração das Funcionalidades
+### Feature Demo
 
-Clique em qualquer captura abaixo para visualizar em tamanho completo:
+Click any screenshot below to view it at full size:
 
-| Ditado em tempo real | Modo Ask (respostas por voz) |
+| Real-time dictation | Ask mode (voice answers) |
 | :---: | :---: |
-| [![Popup em modo ditado](docs/guides/images/popup.png)](docs/guides/images/popup.png)<br /><sub>Captura com waveform ao vivo, glossário PT-BR e cola automática</sub> | [![Popup em modo Ask](docs/guides/images/popup-ask.png)](docs/guides/images/popup-ask.png)<br /><sub>Resposta com LLM local (offline) ou Gemini e fala opcional via Piper</sub> |
+| [![Popup in dictation mode](docs/guides/images/popup.png)](docs/guides/images/popup.png)<br /><sub>Live waveform capture, PT-BR glossary, and automatic paste</sub> | [![Popup in Ask mode](docs/guides/images/popup-ask.png)](docs/guides/images/popup-ask.png)<br /><sub>Offline local LLM or Gemini response with optional Piper speech</sub> |
 
-| Reescrita com Undo | Histórico local (SQLite + FTS5) |
+| Rewrite with Undo | Local history (SQLite + FTS5) |
 | :---: | :---: |
-| [![Popup após reescrita](docs/guides/images/popup-rewrite.png)](docs/guides/images/popup-rewrite.png)<br /><sub>Refinamento do texto ditado com troca dinâmica de modelo e botão Undo</sub> | [![Janela de histórico](docs/guides/images/history.png)](docs/guides/images/history.png)<br /><sub>Busca incremental sem acentos, cópia em 1 clique e exclusão</sub> |
+| [![Popup after rewrite](docs/guides/images/popup-rewrite.png)](docs/guides/images/popup-rewrite.png)<br /><sub>Refined dictation with live model switching and an Undo button</sub> | [![History window](docs/guides/images/history.png)](docs/guides/images/history.png)<br /><sub>Incremental accent-insensitive search, 1-click copy, and delete</sub> |
 
 <details>
-  <summary><strong>Ver janela de Configurações</strong></summary>
+  <summary><strong>View Settings window</strong></summary>
   <br />
   <div align="center">
-    <img src="docs/guides/images/settings.png" alt="Janela de configurações do Whisper Transcriber" width="600" />
-    <p><sub>Seleção de modelos Whisper e LLM, microfone, modo de saída, resposta por voz, cotas Gemini e atalhos globais.</sub></p>
+    <img src="docs/guides/images/settings.png" alt="Whisper Transcriber settings window" width="600" />
+    <p><sub>Whisper and LLM model selection, microphone, output mode, voice replies, Gemini quotas, and global shortcuts.</sub></p>
   </div>
 </details>
 
-<a id="tecnologias"></a>
+<a id="tech-stack"></a>
 
-### Tecnologias
+### Tech Stack
 
 - [![Python][python-shield]][python-url]
 - [![uv][uv-shield]][uv-url]
@@ -118,82 +122,82 @@ Clique em qualquer captura abaixo para visualizar em tamanho completo:
 - [![MyPy][mypy-shield]][mypy-url]
 - [![pytest][pytest-shield]][pytest-url]
 
-Principais bibliotecas e integrações opcionais: `ctranslate2`, `sounddevice`, `numpy`, `pillow`, `pynput`, `pystray`, `pyperclip`, `llama-cpp-python` (LLM local), `piper-tts` (TTS offline, GPL-3.0-or-later) e `google-genai` (Gemini opcional em nuvem).
+Core libraries and optional integrations: `ctranslate2`, `sounddevice`, `numpy`, `pillow`, `pynput`, `pystray`, `pyperclip`, `llama-cpp-python` (local LLM), `piper-tts` (offline TTS, GPL-3.0-or-later), and `google-genai` (optional cloud Gemini).
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Como Começar
+## Getting Started
 
-<a id="pre-requisitos"></a>
+<a id="prerequisites"></a>
 
-### Pré-requisitos
+### Prerequisites
 
-- **Python 3.12** gerenciado com [uv](https://docs.astral.sh/uv/).
-- **Sistema operacional:** Linux (X11 ou Wayland), Windows 11 x64, ou macOS 14+ em Apple Silicon *(suporte a macOS é experimental e ainda sem validação manual registrada em hardware)*.
-- **Microfone** para ditado e **alto-falante/fone** para respostas faladas.
-- **CPU** é suportada por padrão; aceleração por **GPU** depende do backend instalado e do driver.
+- **Python 3.12** managed with [uv](https://docs.astral.sh/uv/).
+- **Operating system:** Linux (X11 or Wayland), Windows 11 x64, or macOS 14+ on Apple Silicon *(macOS support is experimental and has not yet been manually validated on hardware)*.
+- **Microphone** for dictation and **speaker/headphones** for spoken replies.
+- **CPU** is supported by default; **GPU** acceleration depends on the installed backend and driver.
 
-<a id="instalacao"></a>
+<a id="installation"></a>
 
-### Instalação
+### Installation
 
 ```bash
 git clone https://github.com/alissonpef/whisper_transcriber.git
 cd whisper_transcriber
 
-# Instala dependências travadas pelo lockfile
+# Install dependencies pinned by the lockfile
 uv sync --locked
 
-# Diagnostica ambiente, áudio, modelos e backends do SO
+# Diagnose environment, audio, models, and OS backends
 uv run wt doctor
 ```
 
-> **Windows:** utilize `uv run wt`, pois `wt` no `PATH` pode resolver para o Windows Terminal. Para dependências de desktop, instaladores por SO e wheels opcionais de GPU (CUDA/Metal), consulte o [guia de configuração de desktop](docs/guides/desktop-setup.md).
+> **Windows:** use `uv run wt`, because `wt` on `PATH` may resolve to Windows Terminal. For desktop dependencies, OS installers, and optional GPU wheels (CUDA/Metal), see the [desktop setup guide](docs/guides/desktop-setup.md).
 
-Recursos opcionais (extras):
+Optional features (extras):
 
 ```bash
-# Síntese de voz offline com Piper TTS (pt_BR-faber-medium)
+# Offline text-to-speech with Piper TTS (pt_BR-faber-medium)
 uv sync --locked --extra tts
 uv run wt tts download
 
-# LLM local (llama.cpp) e/ou Gemini em nuvem
+# Local LLM (llama.cpp) and/or cloud Gemini
 uv sync --locked --extra llm --extra cloud --extra tts
 ```
 
-Para manter múltiplos extras instalados, combine-os no mesmo comando `uv sync`. Para instalar o wheel do `llama-cpp-python` com suporte a CUDA ou Metal, siga o [guia de desktop](docs/guides/desktop-setup.md).
+To keep multiple extras installed, pass them together in the same `uv sync` command. To install a CUDA- or Metal-enabled `llama-cpp-python` wheel, follow the [desktop setup guide](docs/guides/desktop-setup.md).
 
-<a id="variaveis-de-ambiente"></a>
+<a id="environment-variables"></a>
 
-### Variáveis de Ambiente
+### Environment Variables
 
-A aplicação lê variáveis diretamente do ambiente do processo (não carrega `.env` automaticamente). O arquivo [`.env.example`](.env.example) documenta todas as opções:
+The application reads variables directly from the process environment (it does not auto-load `.env`). [`.env.example`](.env.example) documents all supported options:
 
-| Variável | Descrição | Obrigatória |
+| Variable | Description | Required |
 | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | Chave principal para habilitar o Gemini (requer `--extra cloud`). | Não |
-| `GOOGLE_API_KEY` / `GEMINI_API_KEYS` / `GEMINI_API_KEY_1` | Chaves adicionais opcionais para rotação de cota do Gemini. | Não |
-| `WHISPER_MODEL` / `WHISPER_DEVICE` / `WHISPER_COMPUTE_TYPE` | Sobrescreve configurações da seção `[stt]` (compatibilidade legada). | Não |
-| `HF_HOME` / `HF_HUB_CACHE` / `HF_HUB_OFFLINE` | Controla diretório de cache e modo offline do Hugging Face. | Não |
-| `HF_HUB_DISABLE_TELEMETRY` | Desativa telemetria do Hugging Face Hub. | Não |
-| `WT_CUDA_DLL_DIRS` / `WT_LLAMA_PATH` | Usadas apenas nos testes de integração GPU opt-in. | Não |
+| `GEMINI_API_KEY` | Primary API key to enable Gemini (requires `--extra cloud`). | No |
+| `GOOGLE_API_KEY` / `GEMINI_API_KEYS` / `GEMINI_API_KEY_1` | Optional extra keys for Gemini quota rotation. | No |
+| `WHISPER_MODEL` / `WHISPER_DEVICE` / `WHISPER_COMPUTE_TYPE` | Overrides `[stt]` settings (legacy compatibility). | No |
+| `HF_HOME` / `HF_HUB_CACHE` / `HF_HUB_OFFLINE` | Controls Hugging Face cache directory and offline mode. | No |
+| `HF_HUB_DISABLE_TELEMETRY` | Disables Hugging Face Hub telemetry. | No |
+| `WT_CUDA_DLL_DIRS` / `WT_LLAMA_PATH` | Used only by opt-in GPU integration tests. | No |
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Uso
+## Usage
 
 ```bash
-# Inicia o aplicativo na bandeja/popup
+# Launch the tray/popup application
 uv run wt run
 
-# Executa 100% offline usando modelos já em cache
+# Run 100% offline using cached models
 uv run wt run --offline
 
-# Diagnóstico em JSON, configuração e logs
+# JSON diagnostics, configuration, and logs
 uv run wt doctor --json
 uv run wt config init
 uv run wt config path
@@ -201,143 +205,144 @@ uv run wt logs --tail 50
 uv run wt --help
 ```
 
-### Atalhos padrão
+### Default shortcuts
 
-| Ação | Atalho padrão | Resultado |
+| Action | Default shortcut | Result |
 | :--- | :--- | :--- |
-| **Ditar** | `Ctrl+Alt+Space` | Inicia ou encerra o ditado e cola o texto no app em foco. |
-| **Ask** | `Ctrl+Alt+P` | Grava uma pergunta e gera resposta escrita (e falada, se ativo). |
-| **Ask com clipboard** | `Ctrl+Alt+C` | Inclui o conteúdo atual do clipboard no contexto da pergunta. |
-| **Cancelar** | `Esc` (no popup) | Cancela a gravação ou interrompe geração e fala. |
-| **Histórico** | `Ctrl+H` | Abre a janela de histórico local (SQLite + FTS5). |
+| **Dictate** | `Ctrl+Alt+Space` | Starts or stops dictation and pastes text into the focused app. |
+| **Ask** | `Ctrl+Alt+P` | Records a question and generates a written reply (and spoken, if enabled). |
+| **Ask with clipboard** | `Ctrl+Alt+C` | Includes the current clipboard contents in the question context. |
+| **Cancel** | `Esc` (in popup) | Cancels recording or interrupts generation and speech. |
+| **History** | `Ctrl+H` | Opens the local history window (SQLite + FTS5). |
 
-O seletor de modo no topo do popup controla o botão **Record**. As configurações são aplicadas ao reiniciar — exceto o modelo de reescrita, que pode ser trocado em tempo real. Se a janela em foco não aceitar colagem, o aplicativo copia o texto para o clipboard e exibe uma notificação.
+The mode selector at the top of the popup controls the **Record** button. Settings take effect on restart — except the rewrite model, which can be switched live. If the focused window cannot accept pasted text, the app copies it to the clipboard and shows a notification.
 
-### Gatilhos externos, histórico e autostart
+### External triggers, history, and autostart
 
 ```bash
-# Disparo via atalhos do sistema operacional (IPC autenticado)
+# Trigger via OS-level shortcuts (authenticated IPC)
 uv run wt trigger dictate
 uv run wt trigger ask
 uv run wt trigger ask-clipboard
 uv run wt trigger cancel
 uv run wt trigger ping
 
-# Busca, listagem e exclusão no histórico
+# Search, list, and delete history entries
 uv run wt history --help
 
-# Validação do glossário técnico
+# Validate the technical glossary
 uv run wt glossary check
 
-# Gerenciar inicialização automática com o login
+# Manage automatic startup at login
 uv run wt autostart enable
 uv run wt autostart status
 uv run wt autostart disable
 ```
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Configuração e Privacidade
+## Configuration and Privacy
 
-- Os valores padrão e opções válidas estão em [`configs/config.example.toml`](configs/config.example.toml).
-- Copie [`configs/hotwords.example.txt`](configs/hotwords.example.txt) para o diretório exibido por `uv run wt config path`, com o nome `hotwords.txt`, e valide com `uv run wt glossary check`.
-- O áudio capturado permanece apenas em memória durante o uso.
-- O histórico é salvo em **SQLite local** e os logs **excluem texto transcrito** por padrão. O modo anônimo (*Incognito*) impede que as sessões seguintes sejam gravadas no histórico.
-- A política padrão impede o envio do conteúdo do clipboard ao Gemini. Ao ativar o modo em nuvem, revise os [termos de serviço do Gemini](https://aistudio.google.com/docs/terms) antes de enviar dados sensíveis.
-- **Modelos padrão:** Whisper (conversões do Hugging Face), LLM local `Qwen3.5-2B GGUF` e voz Piper `pt_BR-faber-medium`. Consulte [fontes de modelos e datasets](docs/guides/models-and-data.md) para licenças, downloads e uso offline.
+- Default values and valid options are documented in [`configs/config.example.toml`](configs/config.example.toml).
+- Copy [`configs/hotwords.example.txt`](configs/hotwords.example.txt) to the directory shown by `uv run wt config path` as `hotwords.txt`, and validate it with `uv run wt glossary check`.
+- Captured audio stays strictly in memory during use.
+- History is stored in **local SQLite** and logs **exclude transcribed text** by default. *Incognito* mode prevents subsequent sessions from being saved to history.
+- The default policy prevents sending clipboard contents to Gemini. When enabling cloud mode, review the [Gemini Terms of Service](https://aistudio.google.com/docs/terms) before sending sensitive data.
+- **Default models:** Whisper (Hugging Face conversions), local `Qwen3.5-2B GGUF` LLM, and Piper voice `pt_BR-faber-medium`. See [model and dataset sources](docs/guides/models-and-data.md) for licenses, downloads, and offline usage.
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Desenvolvimento
+## Development
 
 ```bash
 uv sync --locked
 uv run poe format
 uv run poe check
 
-# Hooks de pre-commit e mensagem de commit
+# Pre-commit and commit-msg hooks
 uvx pre-commit install --hook-type pre-commit --hook-type commit-msg
 uvx pre-commit run --all-files
 ```
 
-As tarefas individuais do `poe` são: `lint`, `typecheck`, `test` e `audit` (`vulture`, `deptry`, `pip-audit`). A suíte padrão ignora downloads de modelos, GPU, desktop real e testes legados; execute-os explicitamente em um host compatível (ex.: `uv run pytest -m "slow and not gpu"` após instalar `--extra tts`).
+Individual `poe` tasks are `lint`, `typecheck`, `test`, and `audit` (`vulture`, `deptry`, `pip-audit`). The default suite skips model downloads, GPU, live desktop, and legacy tests; run them explicitly on a compatible host (e.g., `uv run pytest -m "slow and not gpu"` after installing `--extra tts`).
 
-Para benchmarks:
+For benchmarks:
 
 ```bash
 uv sync --locked --group bench
 uv run poe bench --help
 ```
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Estrutura do Projeto
+## Project Structure
 
 ```text
-├── src/whisper_transcriber/   # CLI, backends de SO, pipelines de áudio/STT/LLM/TTS, histórico e UI
-│   ├── audio/                 # Captura, endpointing, segmentação e playback
-│   ├── bench/                 # Ferramentas de benchmark (não importadas pelo app)
-│   ├── desktop/               # Portas e adaptadores para Linux, Windows e macOS
-│   ├── history/               # Armazenamento SQLite e busca FTS5/LIKE
-│   ├── llm/                   # Roteamento local/Gemini, privacidade, prompts e cotas
-│   ├── pipelines/             # Fluxos de ditado e Ask
-│   ├── stt/                   # faster-whisper, glossário e pós-processamento
-│   ├── tts/                   # Integração Piper TTS
-│   └── ui/                    # Popup, Histórico, Configurações, tema e tray
-├── tests/                     # Testes unitários, integração, fixtures e snapshot legado v1
-├── configs/                   # config.example.toml e hotwords.example.txt
-├── scripts/                   # Scripts de instalação e execução por SO
-├── docs/                      # Arquitetura, ADRs e guias de configuração/modelos
-│   └── guides/images/         # Capturas de tela e slideshow GIF da demonstração
-├── .env.example               # Exemplo de variáveis de ambiente
-├── SECURITY.md                # Política de reporte de segurança
-├── THIRD_PARTY_LICENSES.md    # Licenças de dependências copyleft de terceiros
-├── LICENSE                    # Licença MIT
-└── README.md                  # Documentação do projeto
+├── src/whisper_transcriber/   # CLI, OS backends, audio/STT/LLM/TTS pipelines, history, and UI
+│   ├── audio/                 # Capture, endpointing, segmentation, and playback
+│   ├── bench/                 # Benchmark tooling (not imported by the app)
+│   ├── desktop/               # Ports and adapters for Linux, Windows, and macOS
+│   ├── history/               # SQLite storage and FTS5/LIKE search
+│   ├── llm/                   # Local/Gemini routing, privacy, prompts, and quotas
+│   ├── pipelines/             # Dictation and Ask workflows
+│   ├── stt/                   # faster-whisper, glossary, and post-processing
+│   ├── tts/                   # Piper TTS integration
+│   └── ui/                    # Popup, History, Settings, theme, and tray
+├── tests/                     # Unit tests, integration tests, fixtures, and legacy v1 snapshot
+├── configs/                   # config.example.toml and hotwords.example.txt
+├── scripts/                   # Per-OS install and launch scripts
+├── docs/                      # Architecture, ADRs, and setup/model guides
+│   └── guides/images/         # Demo screenshots and slideshow GIF
+├── .env.example               # Sample environment variables
+├── SECURITY.md                # Security reporting policy
+├── THIRD_PARTY_LICENSES.md    # Third-party copyleft dependency licenses
+├── LICENSE                    # MIT License
+├── README.md                  # Project documentation (English)
+└── README.pt-BR.md            # Project documentation (Brazilian Portuguese)
 ```
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Contribuindo
+## Contributing
 
-Contribuições são bem-vindas! Siga o fluxo abaixo:
+Contributions are welcome! Follow the workflow below:
 
-1. Faça um fork do projeto
-2. Crie sua branch de feature (`git checkout -b feature/sua-feature`)
-3. Rode `uv run poe check` para garantir que lint, tipos, testes e auditoria passam
-4. Faça o commit das alterações em inglês (`git commit -m 'feat: add xyz support'`)
-5. Envie para a branch (`git push origin feature/sua-feature`)
-6. Abra um **Pull Request**
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/your-feature`)
+3. Run `uv run poe check` to verify lint, type checks, tests, and audit pass
+4. Commit your changes in English (`git commit -m 'feat: add xyz support'`)
+5. Push to the branch (`git push origin feature/your-feature`)
+6. Open a **Pull Request**
 
-### Contribuidores
+### Contributors
 
 <a href="https://github.com/alissonpef/whisper_transcriber/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=alissonpef/whisper_transcriber" alt="Contribuidores do projeto" />
+  <img src="https://contrib.rocks/image?repo=alissonpef/whisper_transcriber" alt="Project contributors" />
 </a>
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Licença
+## License
 
-O código do projeto é distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhes.
+The project source code is distributed under the **MIT** license. See [`LICENSE`](LICENSE) for details.
 
-> **Nota sobre dependências opcionais:** o **Piper TTS** possui licença **GPL-3.0-or-later**. Revise as obrigações de distribuição antes de empacotá-lo junto ao aplicativo. Modelos e datasets seguem seus próprios termos — consulte [fontes de modelos e datasets](docs/guides/models-and-data.md) e [política de segurança](SECURITY.md).
+> **Note on optional dependencies:** **Piper TTS** is licensed under **GPL-3.0-or-later**. Review distribution obligations before bundling it with the application. Models and datasets follow their own terms — see [model and dataset sources](docs/guides/models-and-data.md) and the [security policy](SECURITY.md).
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-## Contato
+## Contact
 
 **Álisson Pereira Ferreira**
 
@@ -345,13 +350,13 @@ O código do projeto é distribuído sob a licença **MIT**. Veja [`LICENSE`](LI
 - LinkedIn: [linkedin.com/in/alisson-pereira-ferreira](https://www.linkedin.com/in/alisson-pereira-ferreira/)
 - GitHub: [@alissonpef](https://github.com/alissonpef)
 
-Repositório: [https://github.com/alissonpef/whisper_transcriber](https://github.com/alissonpef/whisper_transcriber)
+Repository: [https://github.com/alissonpef/whisper_transcriber](https://github.com/alissonpef/whisper_transcriber)
 
-<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
-Feito com ❤️ por **Alisson Pereira**.
+Made with ❤️ by **Alisson Pereira**.
 
 <!-- MARKDOWN SHIELDS & URL REFERENCES -->
 
