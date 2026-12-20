@@ -13,13 +13,12 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from whisper_transcriber import __version__
+from whisper_transcriber.cli_history import cmd_history
+from whisper_transcriber.cli_parser import Handler, build_cli_parser
 from whisper_transcriber.config import Config, load_config
-from whisper_transcriber.history.store import HistoryError, SQLiteHistoryStore, open_store
 
 EXIT_OK = 0
 EXIT_USAGE = 1
@@ -27,8 +26,6 @@ EXIT_NOT_RUNNING = 2
 EXIT_UNAVAILABLE = 3
 
 TRIGGER_ACTIONS = ("dictate", "ask", "ask-clipboard", "cancel", "show", "ping")
-
-Handler = Callable[[argparse.Namespace], int]
 
 # [W] Launch detached from the caller's console and process group.
 DETACHED_PROCESS = 0x00000008
@@ -235,127 +232,8 @@ def _history_clipboard(cfg: Any) -> Any:
     return select_backends(cfg).clipboard
 
 
-def _local_time(created_at: str) -> str:
-
-    try:
-        moment = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
-    except ValueError:
-        return created_at
-    return moment.astimezone().strftime("%Y-%m-%d %H:%M")
-
-
-def _one_line(text: str, width: int = 90) -> str:
-    flat = " ".join(text.split())
-    return flat if len(flat) <= width else flat[: width - 1] + "…"
-
-
-def _print_entries(rows: list[tuple[Any, str]], as_json: bool, *, with_snippet: bool) -> None:
-    if as_json:
-        data = []
-        for entry, snippet in rows:
-            item = entry.as_dict()
-            if with_snippet:
-                item["snippet"] = snippet
-            data.append(item)
-        _print_json(data)
-        return
-    for entry, snippet in rows:
-        shown = snippet if with_snippet else entry.text
-        sys.stdout.write(
-            str(
-                f"#{entry.id:<5} {_local_time(entry.created_at)}"
-                f"  {entry.kind:<10}"
-                f" {_one_line(shown)}"
-            )
-            + "\n"
-        )
-    sys.stdout.write(str(f"{len(rows)} result{('s' if len(rows) != 1 else '')}") + "\n")
-
-
 def _cmd_history(args: argparse.Namespace) -> int:
-    cfg = _load_config()
-    if not cfg.history_file.exists():
-        return _empty_history(args)
-    try:
-        store = open_store(cfg)
-    except HistoryError as exc:
-        _err(str(exc))
-        return EXIT_UNAVAILABLE
-    with store:
-        return _run_history_command(args, cfg, store)
-
-
-def _empty_history(args: argparse.Namespace) -> int:
-    # Reading history must not create a database.
-    if args.history_command in ("list", "search"):
-        _print_entries([], args.json, with_snippet=args.history_command == "search")
-        return EXIT_OK
-    if args.history_command == "purge":
-        sys.stdout.write("history is empty\n")
-        return EXIT_OK
-    _err("history is empty")
-    return EXIT_USAGE
-
-
-def _run_history_command(args: argparse.Namespace, cfg: Config, store: SQLiteHistoryStore) -> int:
-    match args.history_command:
-        case "list":
-            rows = [(entry, entry.text) for entry in store.recent(args.limit, args.kind)]
-            _print_entries(rows, args.json, with_snippet=False)
-        case "search":
-            found = store.search_with_snippets(args.query, args.limit, args.kind)
-            _print_entries(found, args.json, with_snippet=True)
-        case "show" | "copy":
-            return _read_history_entry(args, cfg, store)
-        case "delete":
-            if not store.delete(args.id):
-                _err(f"entry not found: {args.id}")
-                return EXIT_USAGE
-            sys.stdout.write(f"#{args.id} deleted\n")
-        case "purge":
-            return _purge_history(args, store)
-    return EXIT_OK
-
-
-def _read_history_entry(args: argparse.Namespace, cfg: Config, store: SQLiteHistoryStore) -> int:
-    ref = args.id
-    entry = store.last() if ref == "last" else store.get(int(ref)) if ref.isdigit() else None
-    if entry is None:
-        _err(f"entry not found: {ref}")
-        return EXIT_USAGE
-    if args.history_command == "show":
-        if args.json:
-            _print_json(entry.as_dict())
-        else:
-            for key, value in entry.as_dict().items():
-                if value not in (None, ""):
-                    sys.stdout.write(f"{key}: {value}\n")
-        return EXIT_OK
-    text = entry.answer if args.answer else entry.text
-    if not text:
-        _err(f"entry #{entry.id} has no answer")
-        return EXIT_USAGE
-    if not _history_clipboard(cfg).write(text):
-        _err("could not write to clipboard")
-        return EXIT_UNAVAILABLE
-    sys.stdout.write(f"#{entry.id} copied ({len(text)} chars)\n")
-    return EXIT_OK
-
-
-def _purge_history(args: argparse.Namespace, store: SQLiteHistoryStore) -> int:
-    scope = "all history" if args.all else f"entries older than {args.older_than} days"
-    if not args.yes:
-        if not sys.stdin.isatty():
-            _err(f"confirm with --yes to delete {scope}")
-            return EXIT_USAGE
-        answer = input(f"Delete {scope}? [y/N] ").strip().lower()
-        if answer not in ("s", "sim", "y", "yes"):
-            sys.stdout.write("nothing deleted\n")
-            return EXIT_OK
-    removed = store.purge(None if args.all else args.older_than)
-    noun = "entry" if removed == 1 else "entries"
-    sys.stdout.write(f"{removed} {noun} deleted\n")
-    return EXIT_OK
+    return cmd_history(args, cfg=_load_config(), clipboard_factory=_history_clipboard)
 
 
 # ------------------------------------------------------------------------ glossary
@@ -503,95 +381,19 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-# ------------------------------------------------------------------------ parser
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="wt",
-        description="whisper_transcriber: local-first voice dictation and assistant.",
-    )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    sub.required = True
-
-    run = sub.add_parser("run", help="start the app (popup + hotkeys + IPC)")
-    run.add_argument("--tray", action="store_true", help="start hidden in the system tray")
-    run.add_argument("--record", action="store_true", help="start recording on launch")
-    run.add_argument("--offline", action="store_true", help="disable all network access")
-    run.set_defaults(handler=_cmd_run)
-
-    trigger = sub.add_parser("trigger", help="send an action to the running app (IPC)")
-    trigger.add_argument("action", choices=TRIGGER_ACTIONS)
-    trigger.add_argument("--json", action="store_true")
-    trigger.set_defaults(handler=_cmd_trigger)
-
-    _history_parser(sub.add_parser("history", help="local dictation and question history"))
-    _settings_parsers(sub)
-    return parser
-
-
-def _history_parser(history: argparse.ArgumentParser) -> None:
-    hsub = history.add_subparsers(dest="history_command", metavar="ACTION")
-    hsub.required = True
-    kinds = ("dictation", "question")
-    h_list = hsub.add_parser("list", help="most recent entries")
-    h_search = hsub.add_parser("search", help="search (accent-insensitive)")
-    h_search.add_argument("query")
-    for p in (h_list, h_search):
-        p.add_argument("--limit", type=int, default=20)
-        p.add_argument("--kind", choices=kinds)
-        p.add_argument("--json", action="store_true")
-    h_show = hsub.add_parser("show", help="show a full entry")
-    h_show.add_argument("id", help="ID or 'last'")
-    h_show.add_argument("--json", action="store_true")
-    h_copy = hsub.add_parser("copy", help="copy text (or answer) to clipboard")
-    h_copy.add_argument("id", help="ID or 'last'")
-    h_copy.add_argument("--answer", action="store_true", help="copy the answer (questions)")
-    h_delete = hsub.add_parser("delete", help="delete an entry")
-    h_delete.add_argument("id", type=int)
-    h_purge = hsub.add_parser("purge", help="delete old entries or all history")
-    scope = h_purge.add_mutually_exclusive_group(required=True)
-    scope.add_argument("--older-than", type=int, metavar="DAYS")
-    scope.add_argument("--all", action="store_true")
-    h_purge.add_argument("--yes", action="store_true", help="skip confirmation prompt")
-    history.set_defaults(handler=_cmd_history)
-
-
-def _settings_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    glossary = sub.add_parser("glossary", help="hotwords.txt glossary")
-    glossary_sub = glossary.add_subparsers(dest="glossary_command", metavar="ACTION")
-    glossary_sub.required = True
-    check = glossary_sub.add_parser("check", help="validate terms, aliases, and token budget")
-    check.add_argument("--path", help="file path (default: hotwords.txt from config)")
-    check.add_argument("--json", action="store_true")
-    check.set_defaults(handler=_cmd_glossary)
-
-    tts = sub.add_parser("tts", help="Piper voices")
-    tts_sub = tts.add_subparsers(dest="tts_command", metavar="ACTION")
-    tts_sub.required = True
-    download = tts_sub.add_parser("download", help="download voice to {data_dir}/voices")
-    download.add_argument("voice", nargs="?", help="e.g. pt_BR-faber-medium (default: config)")
-    download.add_argument("--force", action="store_true", help="re-download even if present")
-    download.set_defaults(handler=_cmd_tts)
-
-    config = sub.add_parser("config", help="config.toml: init | show | path")
-    config.add_argument("action", choices=("init", "show", "path"))
-    config.add_argument("--force", action="store_true", help="init: overwrite existing file")
-    config.add_argument("--json", action="store_true")
-    config.set_defaults(handler=_cmd_config)
-
-    autostart = sub.add_parser("autostart", help="launch on login: enable | disable | status")
-    autostart.add_argument("action", choices=("enable", "disable", "status"))
-    autostart.add_argument("--json", action="store_true", help="status: JSON output")
-    autostart.set_defaults(handler=_cmd_autostart)
-
-    logs = sub.add_parser("logs", help="show app.log")
-    logs.add_argument("--tail", type=int, default=50)
-    logs.add_argument("--path", action="store_true")
-    logs.set_defaults(handler=_cmd_logs)
-
-    doctor = sub.add_parser("doctor", help="diagnose OS, backends, and models")
-    doctor.add_argument("--json", action="store_true")
-    doctor.set_defaults(handler=_cmd_doctor)
+    handlers: dict[str, Handler] = {
+        "run": _cmd_run,
+        "trigger": _cmd_trigger,
+        "history": _cmd_history,
+        "glossary": _cmd_glossary,
+        "tts": _cmd_tts,
+        "config": _cmd_config,
+        "autostart": _cmd_autostart,
+        "logs": _cmd_logs,
+        "doctor": _cmd_doctor,
+    }
+    return build_cli_parser(handlers, TRIGGER_ACTIONS)
 
 
 def _safe_console() -> None:
