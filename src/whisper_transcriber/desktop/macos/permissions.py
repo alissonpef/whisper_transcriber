@@ -27,13 +27,14 @@ _logger = logging.getLogger(__name__)
 def accessibility_trusted(*, listener: Any | None = None, quartz: Any | None = None) -> bool | None:
     """``True``/``False``; ``None`` = could not check.
 
-    Checks ``AXIsProcessTrusted`` via ``Quartz`` first (avoids importing ``pynput`` during
-    backend discovery) and falls back to ``pynput`` (``IS_TRUSTED``) when unavailable.
+    Checks ``AXIsProcessTrusted`` via ``Quartz`` (or ``listener.IS_TRUSTED`` when injected)
+    without importing ``pynput`` during backend discovery.
     """
-    if listener is None:
+    if listener is not None:
         try:
-            q = quartz if quartz is not None else importlib.import_module("Quartz")
-            return bool(q.AXIsProcessTrusted())
+            trusted = getattr(listener, "IS_TRUSTED", None)
+            if trusted is not None:
+                return bool(trusted)
         except Exception as exc:  # Keep macOS accessibility probe failures inside this boundary.
             _logger.debug(
                 "Macos accessibility probe failed (%s)",
@@ -41,21 +42,8 @@ def accessibility_trusted(*, listener: Any | None = None, quartz: Any | None = N
                 exc_info=redacted_exception(exc),
             )
     try:
-        if listener is None:
-            listener = importlib.import_module("pynput.keyboard").Listener
-        trusted = getattr(listener, "IS_TRUSTED", None)
-        if trusted is not None:
-            return bool(trusted)
-    except Exception as exc:  # Keep macOS accessibility probe failures inside this boundary.
-        _logger.debug(
-            "Macos accessibility probe failed (%s)",
-            type(exc).__name__,
-            exc_info=redacted_exception(exc),
-        )
-    try:
-        if quartz is None:
-            quartz = importlib.import_module("Quartz")
-        return bool(quartz.AXIsProcessTrusted())
+        q = quartz if quartz is not None else importlib.import_module("Quartz")
+        return bool(q.AXIsProcessTrusted())
     except Exception as exc:  # Keep macOS accessibility probe failures inside this boundary.
         _logger.debug(
             "Macos accessibility probe failed (%s)",

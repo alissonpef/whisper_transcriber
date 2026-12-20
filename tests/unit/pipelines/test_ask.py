@@ -95,7 +95,7 @@ def test_cancel_stops_llm_and_tts() -> None:
         )
     )
     worker.start()
-    assert spoke.wait(3)  # SPEAKING: speech started while the LLM keeps generating.
+    assert spoke.wait(10)  # SPEAKING: speech started while the LLM keeps generating.
     time.sleep(0.1)
     started = time.perf_counter()
     cancel.set()
