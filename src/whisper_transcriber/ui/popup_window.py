@@ -10,17 +10,13 @@
 from __future__ import annotations
 
 import contextlib
-import ctypes
 import importlib
-import queue
-import sys
-import threading
 import tkinter as tk
 from collections.abc import Callable
 from functools import partial
 from typing import Any, Literal
 
-from whisper_transcriber.logging_setup import get_logger, redacted_exception
+from whisper_transcriber.logging_setup import get_logger
 from whisper_transcriber.state import BUSY, RECORDING, AppState
 from whisper_transcriber.ui.behaviors import StatusDotAnimator, fade_in
 from whisper_transcriber.ui.components import (
@@ -31,157 +27,49 @@ from whisper_transcriber.ui.components import (
     TranscriptArea,
 )
 from whisper_transcriber.ui.history_window import HistoryWindow
+from whisper_transcriber.ui.popup_support import (
+    CANCELLABLE,
+    KIND_COLORS,
+    MAX_MODEL_LABEL_CHARS,
+    POLL_MS,
+    STATUS_MAP,
+    STATUS_RESET_MS,
+    Task,
+    UiScheduler,
+    enable_windows_dpi_awareness,
+)
+from whisper_transcriber.ui.popup_widgets import build_body, build_footer, build_header
 from whisper_transcriber.ui.settings_window import SettingsWindow
 from whisper_transcriber.ui.theme import Theme, apply_ttk_theme
 
 log = get_logger("ui.popup")
 
 WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 740, 460, 580, 320
-POLL_MS = 15
-STATUS_RESET_MS = 2800
-MAX_MODEL_LABEL_CHARS = 24
 
-Task = Callable[[], None]
-
-_STATUS = {
-    AppState.LOADING: ("Loading model...", Theme.COLOR_PROCESSING, "LOADING"),
-    AppState.IDLE: ("Ready", Theme.TEXT_SECONDARY, "IDLE"),
-    AppState.RECORDING_DICTATE: ("Recording dictation...", Theme.COLOR_RECORDING, "RECORDING"),
-    AppState.RECORDING_ASK: ("Recording question...", Theme.COLOR_RECORDING, "RECORDING"),
-    AppState.FINALIZING: ("Transcribing...", Theme.COLOR_PROCESSING, "PROCESSING"),
-    AppState.OUTPUT: ("Pasting text...", Theme.COLOR_PROCESSING, "PROCESSING"),
-    AppState.THINKING: ("Processing answer...", Theme.COLOR_PROCESSING, "PROCESSING"),
-    AppState.SPEAKING: ("Speaking answer...", Theme.COLOR_SUCCESS, "SPEAKING"),
-    AppState.ERROR: ("Error loading model", Theme.COLOR_RECORDING, "IDLE"),
-}
-_KIND_COLORS = {
-    "success": Theme.COLOR_SUCCESS,
-    "error": Theme.COLOR_RECORDING,
-    "processing": Theme.COLOR_PROCESSING,
-    "info": Theme.TEXT_SECONDARY,
-}
-
-
-_CANCELLABLE = RECORDING | {AppState.THINKING, AppState.SPEAKING}
-_RECORD_MODES = {"dictate": "Dictate", "ask": "Ask", "ask-clipboard": "Ask + clipboard"}
-
-
-def _enable_windows_dpi_awareness() -> None:
-    if sys.platform != "win32":
-        return
-    try:
-        ctypes.windll.shcore.SetProcessDpiAwareness(1)
-    except (OSError, AttributeError):
-        with contextlib.suppress(Exception):
-            ctypes.windll.user32.SetProcessDPIAware()
-
-
-def _bind_hover(
-    widget: tk.Widget,
-    *,
-    normal_bg: str,
-    hover_bg: str,
-    normal_fg: str,
-    hover_fg: str,
-) -> None:
-    def on_enter(_e: tk.Event[tk.Misc]) -> None:
-        if str(widget.cget("state")) == tk.DISABLED:
-            return
-        opts: dict[str, Any] = {"bg": hover_bg, "fg": hover_fg}
-        widget.configure(**opts)
-
-    def on_leave(_e: tk.Event[tk.Misc]) -> None:
-        if str(widget.cget("state")) == tk.DISABLED:
-            return
-        opts: dict[str, Any] = {"bg": normal_bg, "fg": normal_fg}
-        widget.configure(**opts)
-
-    widget.bind("<Enter>", on_enter)
-    widget.bind("<Leave>", on_leave)
-
-
-def _selector_menu(button: tk.Menubutton, *, postcommand: Task | None = None) -> tk.Menu:
-    menu = tk.Menu(
-        button,
-        tearoff=0,
-        bg=Theme.BG_HEADER,
-        fg=Theme.TEXT_PRIMARY,
-        activebackground=Theme.ACCENT,
-        activeforeground=Theme.ACCENT_ON,
-        disabledforeground=Theme.TEXT_MUTED,
-        font=Theme.FONT_LABEL,
-        bd=1,
-        relief=tk.SOLID,
-        postcommand=postcommand or "",
-    )
-    button.configure(menu=menu)
-    return menu
-
-
-class UiScheduler:
-    """Executes tasks on the Tk thread; safe to call from any thread."""
-
-    def __init__(self, root: tk.Misc) -> None:
-        self.root = root
-        self._queue: queue.SimpleQueue[Task] = queue.SimpleQueue()
-        self._main = threading.get_ident()
-        self._running = True
-        self.root.after(POLL_MS, self._drain)
-
-    def __call__(self, task: Task) -> None:
-        self._queue.put(task)
-
-    def _drain(self) -> None:
-        if not self._running:
-            return
-        # Reagenda ANTES de rodar as tarefas: uma tarefa pode abrir um diálogo modal (ex.:
-        # confirmar o envio do clipboard à nuvem), cujo laço aninhado precisa continuar
-        # drenando a fila (Esc/atalhos de cancelar, RF-21) enquanto o diálogo está aberto.
-        with contextlib.suppress(tk.TclError):
-            self.root.after(POLL_MS, self._drain)
-        while True:
-            try:
-                task = self._queue.get_nowait()
-            except queue.Empty:
-                break
-            try:
-                task()
-            except Exception:
-                log.exception("UI task failed")
-
-    def call(self, fn: Callable[[], Any], timeout_s: float = 1.0) -> Any:
-        """Run ``fn`` on the Tk thread and wait for the result (for other threads)."""
-        if threading.get_ident() == self._main:
-            return fn()
-        done = threading.Event()
-        box: dict[str, Any] = {}
-
-        def task() -> None:
-            try:
-                box["value"] = fn()
-            except Exception as exc:  # Keep UI task dispatch failures inside this boundary.
-                log.debug(
-                    "Ui task dispatch failed (%s)",
-                    type(exc).__name__,
-                    exc_info=redacted_exception(exc),
-                )
-                box["error"] = exc
-            finally:
-                done.set()
-
-        self(task)
-        if not done.wait(timeout_s):
-            raise TimeoutError("UI did not respond")
-        if "error" in box:
-            raise box["error"]
-        return box.get("value")
-
-    def stop(self) -> None:
-        self._running = False
+__all__ = ["POLL_MS", "PopupWindow", "UiScheduler"]
 
 
 class PopupWindow:
     """Implements ``AppView`` and ``PopupFocus``."""
+
+    header: tk.Frame
+    dot_canvas: tk.Canvas
+    dot_animator: StatusDotAnimator
+    title_label: tk.Label
+    mode_btn: tk.Menubutton
+    mode_menu: tk.Menu
+    status_bar: StatusBar
+    model_btn: tk.Menubutton
+    model_menu: tk.Menu
+    footer: tk.Frame
+    waveform: AudioWaveform
+    transcript: TranscriptArea
+    toggle_btn: ActionButton
+    rewrite_btn: ActionButton
+    undo_btn: ActionButton
+    copy_btn: ActionButton
+    clear_btn: ActionButton
+    loading: LoadingSpinner
 
     def _callback(
         self, name: Literal["on_close", "on_settings", "on_history", "on_rewrite", "on_undo"]
@@ -201,7 +89,7 @@ class PopupWindow:
         tk_hotkey: str | None = None,
         always_on_top: bool = True,
     ) -> None:
-        _enable_windows_dpi_awareness()
+        enable_windows_dpi_awareness()
         self.root = tk.Tk()
         self.root.title(title)
         self.root.configure(bg=Theme.BORDER_OUTER)
@@ -301,10 +189,10 @@ class PopupWindow:
 
     def set_state(self, state: AppState, detail: str = "") -> None:
         self._state = state
-        text, color, dot = _STATUS[state]
+        text, color, dot = STATUS_MAP[state]
         self.status_bar.set_state(detail or text, color)
         self.dot_animator.set_state(dot)
-        stoppable = state in _CANCELLABLE
+        stoppable = state in CANCELLABLE
         busy = state in BUSY or state is AppState.LOADING
         self.toggle_btn.configure(
             text="Stop" if stoppable else "Record",
@@ -351,7 +239,7 @@ class PopupWindow:
             self.undo_btn.pack_forget()
 
     def notify_status(self, text: str, kind: str = "info") -> None:
-        self.status_bar.set_state(text, _KIND_COLORS.get(kind, Theme.TEXT_SECONDARY))
+        self.status_bar.set_state(text, KIND_COLORS.get(kind, Theme.TEXT_SECONDARY))
         if self._status_job is not None:
             with contextlib.suppress(tk.TclError):
                 self.root.after_cancel(self._status_job)
@@ -359,12 +247,11 @@ class PopupWindow:
 
     def _restore_status(self) -> None:
         self._status_job = None
-        text, color, _dot = _STATUS[self._state]
+        text, color, _dot = STATUS_MAP[self._state]
         self.status_bar.set_state(text, color)
 
     def show_history(self, store: Any, copy: Callable[[str], bool]) -> None:
         """Open (or bring to front) the history window (RF-25)."""
-
         window = self._history_window
         if window is not None and not window.closed:
             window.show()
@@ -424,7 +311,6 @@ class PopupWindow:
 
     def show_settings(self, **kwargs: Any) -> None:
         """Open (or bring to front) the settings window."""
-
         window = self._settings_window
         if window is not None and not window.closed:
             window.show()
@@ -448,232 +334,25 @@ class PopupWindow:
         self.status_bar.set_meta(text)
 
     def set_level(self, rms: float) -> None:
-        self.waveform.set_level(rms)  # só grava um float; seguro fora da thread do Tk
+        self.waveform.set_level(rms)  # Writes a float only; safe outside the Tk thread.
 
     def _build_layout(self, hotkey_label: str) -> None:
         self._shell = tk.Frame(self.root, bg=Theme.BG_PRIMARY, highlightthickness=0)
         self._shell.pack(fill=tk.BOTH, expand=True, padx=1, pady=1)
-        self._build_header()
-        self._build_body()
-        self._build_footer(hotkey_label)
-
-    def _build_header(self) -> None:
-        self.header = tk.Frame(self._shell, bg=Theme.BG_HEADER, height=44, highlightthickness=0)
-        self.header.pack(fill=tk.X)
-        self.header.pack_propagate(False)
-
-        self.dot_canvas = tk.Canvas(
-            self.header, width=16, height=16, bg=Theme.BG_HEADER, highlightthickness=0
-        )
-        self.dot_canvas.pack(side=tk.LEFT, padx=(14, 8))
-        ring_id = self.dot_canvas.create_oval(1, 1, 15, 15, outline=Theme.BG_HEADER, width=1)
-        dot_id = self.dot_canvas.create_oval(4, 4, 12, 12, fill=Theme.COLOR_IDLE, outline="")
-        self.dot_animator = StatusDotAnimator(self.root, self.dot_canvas, dot_id, ring_id)
-
-        self.title_label = tk.Label(
-            self.header,
-            text="Whisper Transcriber",
-            bg=Theme.BG_HEADER,
-            fg=Theme.TEXT_PRIMARY,
-            font=Theme.FONT_HEADER,
-        )
-        self.title_label.pack(side=tk.LEFT)
-
-        close_btn = tk.Button(
-            self.header,
-            text="\N{MULTIPLICATION SIGN}",
-            command=self._callback("on_close"),
-            bg=Theme.BG_HEADER,
-            fg=Theme.TEXT_SECONDARY,
-            activebackground=Theme.BTN_DANGER_ACTIVE,
-            activeforeground=Theme.BTN_DANGER_FG,
-            relief=tk.FLAT,
-            bd=0,
-            width=3,
-            font=(Theme.UI_FONT, 11),
-            highlightthickness=0,
-            cursor="hand2",
-        )
-        close_btn.pack(side=tk.RIGHT, padx=(2, 8), pady=8)
-        _bind_hover(
-            close_btn,
-            normal_bg=Theme.BG_HEADER,
-            hover_bg=Theme.BTN_DANGER_BG,
-            normal_fg=Theme.TEXT_SECONDARY,
-            hover_fg=Theme.BTN_DANGER_FG,
-        )
-
-        hide_btn = tk.Button(
-            self.header,
-            text="\N{MINUS SIGN}",
-            command=self._withdraw,
-            bg=Theme.BG_HEADER,
-            fg=Theme.TEXT_SECONDARY,
-            activebackground=Theme.BTN_GHOST_ACTIVE,
-            activeforeground=Theme.TEXT_PRIMARY,
-            relief=tk.FLAT,
-            bd=0,
-            width=3,
-            font=(Theme.UI_FONT, 11),
-            highlightthickness=0,
-            cursor="hand2",
-        )
-        hide_btn.pack(side=tk.RIGHT, padx=(2, 0), pady=8)
-        _bind_hover(
-            hide_btn,
-            normal_bg=Theme.BG_HEADER,
-            hover_bg=Theme.BTN_GHOST_HOVER,
-            normal_fg=Theme.TEXT_SECONDARY,
-            hover_fg=Theme.TEXT_PRIMARY,
-        )
-
-        tk.Frame(self.header, bg=Theme.BORDER_STRONG, width=1, height=16).pack(
-            side=tk.RIGHT, padx=8, pady=14
-        )
-
-        for label_text, command in (
-            ("Settings", self._callback("on_settings")),
-            ("History", self._callback("on_history")),
-        ):
-            ActionButton(
-                self.header,
-                text=label_text,
-                command=command,
-                variant="ghost",
-                size="sm",
-            ).pack(side=tk.RIGHT, padx=3, pady=8)
-
-        self.mode_btn = tk.Menubutton(
-            self.header,
-            text=f"{_RECORD_MODES[self._record_mode.get()]} ▾",
-            bg=Theme.BTN_GHOST_BG,
-            fg=Theme.BTN_GHOST_FG,
-            activebackground=Theme.BTN_GHOST_HOVER,
-            activeforeground=Theme.BTN_GHOST_FG_HOVER,
-            disabledforeground=Theme.TEXT_DISABLED,
-            relief=tk.FLAT,
-            bd=0,
-            padx=10,
-            pady=5,
-            font=Theme.FONT_BTN_SM,
-            highlightthickness=0,
-            cursor="hand2",
-            takefocus=True,
-        )
-        self.mode_btn.pack(side=tk.RIGHT, padx=3, pady=8)
-        _bind_hover(
-            self.mode_btn,
-            normal_bg=Theme.BTN_GHOST_BG,
-            hover_bg=Theme.BTN_GHOST_HOVER,
-            normal_fg=Theme.BTN_GHOST_FG,
-            hover_fg=Theme.BTN_GHOST_FG_HOVER,
-        )
-        self.mode_menu = _selector_menu(self.mode_btn)
-        for mode, label in _RECORD_MODES.items():
-            self.mode_menu.add_radiobutton(
-                label=label,
-                variable=self._record_mode,
-                value=mode,
-                selectcolor=Theme.ACCENT_SOFT,
-                command=partial(self.mode_btn.configure, text=f"{label} ▾"),
-            )
-
-    def _build_body(self) -> None:
-        tk.Frame(self._shell, bg=Theme.BORDER, height=1).pack(fill=tk.X)
-        self.status_bar = StatusBar(self._shell)
-        self.status_bar.pack(fill=tk.X)
-        self.model_btn = self.status_bar.model_btn
-        _bind_hover(
-            self.model_btn,
-            normal_bg=Theme.BG_FOOTER,
-            hover_bg=Theme.BTN_GHOST_HOVER,
-            normal_fg=Theme.TEXT_SECONDARY,
-            hover_fg=Theme.TEXT_PRIMARY,
-        )
-        self.model_menu = _selector_menu(self.model_btn, postcommand=self._fill_model_menu)
-        tk.Frame(self._shell, bg=Theme.SEPARATOR, height=1).pack(fill=tk.X)
-
-        self.footer = tk.Frame(self._shell, bg=Theme.BG_FOOTER, height=54, highlightthickness=0)
-        self.footer.pack(side=tk.BOTTOM, fill=tk.X)
-        self.footer.pack_propagate(False)
-        tk.Frame(self._shell, bg=Theme.BORDER, height=1).pack(side=tk.BOTTOM, fill=tk.X)
-        self.waveform = AudioWaveform(self._shell)
-        self.waveform.pack(side=tk.BOTTOM, fill=tk.X)
-        tk.Frame(self._shell, bg=Theme.SEPARATOR, height=1).pack(side=tk.BOTTOM, fill=tk.X)
-        self.transcript = TranscriptArea(self._shell)
-        self.transcript.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-    def _build_footer(self, hotkey_label: str) -> None:
-        btn_width = 10
-        self.toggle_btn = ActionButton(
-            self.footer,
-            text="Record",
-            command=lambda: self.on_toggle(self._record_mode.get()),
-            variant="primary",
-            width=btn_width,
-        )
-        self.toggle_btn.pack(side=tk.LEFT, padx=(14, 6), pady=10)
-        self.rewrite_btn = ActionButton(
-            self.footer,
-            text="Rewrite",
-            command=self._callback("on_rewrite"),
-            variant="ghost",
-            width=btn_width,
-        )
-        self.rewrite_btn.pack(side=tk.LEFT, padx=(0, 6), pady=10)
-
-        self.undo_btn = ActionButton(
-            self.footer,
-            text="Undo",
-            command=self._callback("on_undo"),
-            variant="ghost",
-            width=btn_width,
-        )
-        self.copy_btn = ActionButton(
-            self.footer,
-            text="Copy",
-            command=self._copy_all,
-            variant="ghost",
-            width=btn_width,
-        )
-        self.copy_btn.pack(side=tk.LEFT, padx=(0, 6), pady=10)
-        self.clear_btn = ActionButton(
-            self.footer,
-            text="Clear",
-            command=self._clear,
-            variant="ghost",
-            width=btn_width,
-        )
-        self.clear_btn.pack(side=tk.LEFT, padx=(0, 6), pady=10)
-
-        tk.Label(
-            self.footer,
-            text=hotkey_label,
-            bg=Theme.BG_KEYCAP,
-            fg=Theme.TEXT_SECONDARY,
-            font=Theme.FONT_MONO_SM,
-            padx=10,
-            pady=5,
-            highlightthickness=1,
-            highlightbackground=Theme.BORDER,
-        ).pack(side=tk.RIGHT, padx=(8, 14), pady=10)
-
-        self.loading = LoadingSpinner(self._shell)
-
-        for widget in (self.header, self.title_label, self.dot_canvas):
-            widget.bind("<ButtonPress-1>", self._drag_start)
-            widget.bind("<B1-Motion>", self._drag_motion)
+        build_header(self)
+        build_body(self)
+        build_footer(self, hotkey_label)
 
     def _bind_shortcuts(self, tk_hotkey: str | None) -> None:
         self.root.bind("<Escape>", lambda _e: self._escape())
         self.root.bind("<Control-Shift-C>", lambda _e: self._copy_all())
         self.root.bind("<Control-Shift-L>", lambda _e: self._clear())
         self.root.bind("<Control-h>", lambda _e: self.on_history())
-        if tk_hotkey:  # só sem backend de atalho no processo (G8)
+        if tk_hotkey:  # Only when there is no in-process hotkey backend (G8).
             self.root.bind(tk_hotkey, lambda _e: self.on_dictate_shortcut())
 
     def _escape(self) -> None:
-        if self._state in _CANCELLABLE:  # gravação, ou resposta em andamento (RF-21)
+        if self._state in CANCELLABLE:  # Active recording or answer (RF-21).
             self.on_cancel()
         else:
             self._withdraw()
