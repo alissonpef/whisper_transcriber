@@ -8,10 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Protocol
-
-if TYPE_CHECKING:
-    from whisper_transcriber.desktop.injector import Injector
+from typing import Literal, Protocol
 
 APP_ID = "whisper-transcriber"
 
@@ -65,6 +62,9 @@ class PasteKeystroke(Protocol):
 
 
 class TextInjector(Protocol):
+    @property
+    def method(self) -> str: ...
+
     def inject(self, text: str) -> InjectResult: ...
 
 
@@ -106,7 +106,7 @@ class Autostart(Protocol):
 class Backends:
     info: PlatformInfo
     clipboard: Clipboard
-    injector: Injector
+    injector: TextInjector
     hotkeys: HotkeyBackend
     notifier: Notifier
     autostart: Autostart

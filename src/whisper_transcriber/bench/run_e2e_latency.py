@@ -165,6 +165,8 @@ def build(args: argparse.Namespace) -> LatencyHarness:
     paste: TimedPaste | TimedRealPaste | None
     if args.real_injector:
         real = select_backends(cfg).injector
+        if not isinstance(real, Injector):
+            raise TypeError(f"Expected Injector backend, got {type(real).__name__}")
         paste = TimedRealPaste(real.paste) if real.paste is not None else None
         injector = Injector(
             real.clipboard,
