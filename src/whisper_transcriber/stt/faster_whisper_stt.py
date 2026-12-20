@@ -17,6 +17,7 @@ from __future__ import annotations
 import ctypes
 import importlib
 import os
+import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
@@ -138,6 +139,8 @@ def model_token_counter(
 def find_cuda_dlls(loader: Callable[[str], Any] | None = None) -> dict[str, bool]:
     """[W] ``wt doctor``: do ``cublas64_12.dll``/``cublasLt64_12.dll`` load?"""
     if loader is None:
+        if sys.platform != "win32":
+            return dict.fromkeys(CUDA_DLLS, False)
         loader = ctypes.WinDLL
     result: dict[str, bool] = {}
     for name in CUDA_DLLS:

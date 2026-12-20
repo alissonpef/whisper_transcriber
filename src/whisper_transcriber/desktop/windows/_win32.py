@@ -7,6 +7,7 @@ crashes intermittently. DLLs are loaded on demand (:func:`user32`, etc.).
 from __future__ import annotations
 
 import ctypes
+import sys
 from ctypes import wintypes
 from functools import cache
 from typing import Any
@@ -98,9 +99,15 @@ def _declare(fn: Any, restype: Any, *argtypes: Any) -> None:
     fn.argtypes = list(argtypes)
 
 
+def _win_dll(name: str) -> Any:
+    if sys.platform != "win32":
+        raise OSError(f"Windows DLL loading is unavailable on {sys.platform}: {name}")
+    return ctypes.WinDLL(name, use_last_error=True)
+
+
 @cache
 def user32() -> Any:
-    dll = ctypes.WinDLL("user32", use_last_error=True)
+    dll = _win_dll("user32")
     w = wintypes
     _declare(dll.SendInput, w.UINT, w.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
     _declare(dll.GetAsyncKeyState, w.SHORT, ctypes.c_int)
@@ -122,7 +129,7 @@ def user32() -> Any:
 
 @cache
 def kernel32() -> Any:
-    dll = ctypes.WinDLL("kernel32", use_last_error=True)
+    dll = _win_dll("kernel32")
     w = wintypes
     _declare(dll.GlobalAlloc, w.HGLOBAL, w.UINT, ctypes.c_size_t)
     _declare(dll.GlobalLock, w.LPVOID, w.HGLOBAL)
@@ -136,7 +143,7 @@ def kernel32() -> Any:
 
 @cache
 def advapi32() -> Any:
-    dll = ctypes.WinDLL("advapi32", use_last_error=True)
+    dll = _win_dll("advapi32")
     w = wintypes
     _declare(dll.OpenProcessToken, w.BOOL, w.HANDLE, w.DWORD, ctypes.POINTER(w.HANDLE))
     _declare(
@@ -152,7 +159,9 @@ def advapi32() -> Any:
 
 
 def last_error() -> int:
-    return ctypes.get_last_error()
+    if sys.platform != "win32":
+        return 0
+    return int(ctypes.get_last_error())
 
 
 def process_elevated(pid: int) -> bool | None:

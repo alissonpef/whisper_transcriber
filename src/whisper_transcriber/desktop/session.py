@@ -26,6 +26,8 @@ def linux_session(env: Mapping[str, str]) -> SessionType:
 
 def windows_elevated() -> bool:
     """[W] current process elevated (``IsUserAnAdmin``)."""
+    if sys.platform != "win32":
+        return False
     try:
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except (AttributeError, OSError, RuntimeError):
