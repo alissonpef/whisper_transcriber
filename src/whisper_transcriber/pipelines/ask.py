@@ -31,7 +31,7 @@ from whisper_transcriber.tts.speaker import Speaker
 log = get_logger(__name__)
 
 TRUNCATION_MARK = "\n[…]\n"
-SPEECH_WAIT_S = 600.0  # teto de segurança; cancel encerra em ≤ 200 ms
+SPEECH_WAIT_S = 600.0  # Safety ceiling; cancel exits in <= 200 ms.
 
 
 def truncate_clipboard(text: str, max_chars: int) -> str:

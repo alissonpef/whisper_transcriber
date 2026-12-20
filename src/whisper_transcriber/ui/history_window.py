@@ -204,7 +204,7 @@ class HistoryWindow:
         self.canvas.bind(
             "<Configure>", lambda e: self.canvas.itemconfigure(self._rows_id, width=e.width)
         )
-        # bind no Toplevel vale para todos os filhos dele (bindtags), sem handler global
+        # Binding on the Toplevel applies to all its children (bindtags) without a global handler.
         self.window.bind("<MouseWheel>", self._on_wheel)
         self.window.bind("<Button-4>", lambda _e: self.canvas.yview_scroll(-3, "units"))
         self.window.bind("<Button-5>", lambda _e: self.canvas.yview_scroll(3, "units"))

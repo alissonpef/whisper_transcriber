@@ -190,7 +190,7 @@ def measure_hotkey(runs: int) -> list[float]:
         for _ in range(runs):
             recording = view.wait_for("RECORDING_DICTATE")
             start = time.perf_counter()
-            # a thread do backend de atalhos chama on_trigger (como RegisterHotKey/pynput)
+            # The hotkey backend thread calls on_trigger (like RegisterHotKey/pynput).
             threading.Thread(target=controller.trigger, args=("dictate",), daemon=True).start()
             if not recording.wait(5):
                 raise SystemExit("hotkey did not start recording")

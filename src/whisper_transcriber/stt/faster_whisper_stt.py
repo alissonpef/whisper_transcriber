@@ -352,7 +352,7 @@ class FasterWhisperSTT:
         texts: list[str] = []
         probs: list[float] = []
         logprobs: list[float] = []
-        for segment in segments:  # gerador: a inferência acontece aqui
+        for segment in segments:  # Generator: inference runs lazily during iteration.
             text = str(getattr(segment, "text", "")).strip()
             if text:
                 texts.append(text)

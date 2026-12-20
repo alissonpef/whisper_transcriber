@@ -260,7 +260,7 @@ class SettingsController:
             return error
         choice = values.rewrite_choice
         if choice is not None and choice.id != self.selector.current_id:
-            ok, message = self.selector.select(choice.id)  # vale já e se grava sozinho
+            ok, message = self.selector.select(choice.id)  # Applies immediately and persists.
             if not ok:
                 return message
             self.refresh_label()

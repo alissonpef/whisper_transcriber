@@ -238,7 +238,7 @@ class IpcServer:
             raise RuntimeError("invalid runtime state: expected listener is not None")
         while not self._closing.is_set():
             try:
-                conn = listener.accept()  # o desafio HMAC do authkey acontece aqui
+                conn = listener.accept()  # The authkey HMAC challenge happens here.
             except AuthenticationError:
                 log.warning("IPC connection rejected: invalid authkey")
                 continue

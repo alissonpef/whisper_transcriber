@@ -104,7 +104,7 @@ def validate_hotkeys(hotkeys: dict[str, str], os_name: str) -> str | None:
     for name, text in hotkeys.items():
         if not text.strip():
             if name == "cancel":
-                continue  # vazio = só Esc no popup
+                continue  # Empty = Esc only in the popup.
             return f"hotkey '{name}' cannot be empty"
         try:
             canonical = parse_hotkey(text, os_name=os_name).canonical

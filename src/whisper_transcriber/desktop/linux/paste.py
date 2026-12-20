@@ -15,7 +15,7 @@ from whisper_transcriber.desktop.base import PasteError
 from whisper_transcriber.desktop.hotkey_spec import MODIFIER_ORDER, parse_hotkey
 from whisper_transcriber.desktop.linux._run import Runner, Which, default_runner, default_which
 
-# códigos de tecla do Linux (input-event-codes.h) usados pelo ydotool
+# Linux key codes (input-event-codes.h) used by ydotool.
 _EVDEV = {
     "ctrl": 29,
     "shift": 42,

@@ -71,13 +71,13 @@ class Glossary:
         for entry in self.entries:
             for alias in entry.aliases:
                 key = _squash(fold(alias))
-                if key and key not in targets:  # 1ª definição vence (ordem = prioridade)
+                if key and key not in targets:  # First definition wins (order = priority).
                     targets[key] = entry.term
         self._alias_targets = targets
         if not targets:
             self._alias_pattern = None
             return
-        # mais longos primeiro: "postgres q l" antes de "postgres"
+        # Longest first: match "postgres q l" before "postgres".
         alternatives = sorted(targets, key=len, reverse=True)
         body = "|".join(r"\s+".join(map(re.escape, alias.split(" "))) for alias in alternatives)
         self._alias_pattern = re.compile(rf"(?<!\w)(?:{body})(?!\w)")

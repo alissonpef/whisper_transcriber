@@ -8,7 +8,7 @@ from typing import Literal, Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-Device = Literal["cuda", "cpu", "mps"]  # "mps" só opt-in experimental no macOS (RF-38, P2)
+Device = Literal["cuda", "cpu", "mps"]  # "mps" is experimental opt-in on macOS (RF-38, P2).
 SegmentReason = Literal["endpoint", "max_len", "stop"]
 
 

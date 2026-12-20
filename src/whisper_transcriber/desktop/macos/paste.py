@@ -120,7 +120,7 @@ class OsascriptPaste:
         self._run = runner or default_runner
 
     def available(self) -> bool:
-        return True  # osascript faz parte do macOS
+        return True  # osascript is built into macOS.
 
     def send(self, combo: str) -> None:
         spec = parse_hotkey(combo, os_name="macos")
